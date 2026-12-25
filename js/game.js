@@ -47,7 +47,7 @@ pc.addEventListener('pointermove', e => { if (!cur || e.pointerId !== cur.id) re
 for (const n of ['pointerup', 'pointercancel']) pc.addEventListener(n, e => { if (cur && e.pointerId === cur.id) { cur = null; keep(); } });
 $('undo').onclick = () => { if (undoList.length) { strokes = undoList; undoList = []; } else strokes.pop(); drawPad(); buttons(); strip(); keep(); };
 $('clear').onclick = () => { undoList = strokes; strokes = []; drawPad(); buttons(); strip(); keep(); };
-$('hint').onclick = () => { idle = -1; hint++; if (hint === 1) { say(pick(TALK.hint) + (L.chain || !L.hint ? RIDDLE[need()[0]] : L.hint), L.say); $('hint').textContent = 'Show me'; } else { hint = 2; outline = true; say(pick(TALK.outline) + (L.chain ? ' (Two stars at most now.)' : ''), L.say); } drawPad(); buttons(); };
+$('hint').onclick = () => { idle = -1; hint++; if (hint === 1) { say(pick(TALK.hint) + (L.chain || !L.hint ? HINT(need()[0], L) : L.hint), L.say); $('hint').textContent = 'Show me'; } else { hint = 2; outline = true; say(pick(TALK.outline) + (L.chain ? ' (Two stars at most now.)' : ''), L.say); } drawPad(); buttons(); };
 $('snd').onclick = () => { sound = !sound; $('snd').textContent = sound ? 'Sound on' : 'Sound off'; $('snd').setAttribute('aria-pressed', sound); if (ac) sound ? ac.resume() : ac.suspend(); };
 
 /* ---------- the strip over the pad: steps, clock or ink, hearts ---------- */
@@ -64,8 +64,8 @@ function bar() { const b = $('tbar'), clock = rush || mod('clock'), ink = !rush 
 const LEAN = 4;
 function judge(strokes) {
   const im = raster(strokes), all = Look(strokes), want = need(), lean = q => q.p * (want.includes(q.name) ? LEAN : 1); // a close call leans towards a spell that would help
-  const order = [...all].sort((a, b) => lean(b) - lean(a)), top = order[0], conf = clamp((top.p - .1) / .5, 0, 1), alt = want.includes(top.name) ? null : want.find(w => CLOSE[w]?.includes(top.name)), r = { im, all: order, name: alt || top.name, p: top.p, right: !!alt || want.includes(top.name), near: alt ? top.name : '', stars: 0 }; // near: not the spell, but close enough to work with
-  if (r.near) { r.neat = .45 + .25 * conf; r.power = r.neat; } else if (!TIDY[r.name]) { r.neat = conf; r.power = conf; } else if (r.name === 'shield') { r.form = Form(strokes); r.power = .25 * conf + .25 * r.form.closed + .28 * r.form.shape + .22 * r.form.even; } else { r.neat = Neat(strokes, r.name); r.power = .4 * conf + .6 * r.neat; }
+  const order = [...all].sort((a, b) => lean(b) - lean(a)), top = order[0], conf = clamp((top.p - .1) / .5, 0, 1), same = !rush && L.swap?.[top.name], alt = same || (want.includes(top.name) ? null : want.find(w => CLOSE[w]?.includes(top.name))), r = { im, all: order, name: alt || top.name, p: top.p, right: !!alt || want.includes(top.name), near: alt ? top.name : '', full: !!same, clever: !alt && !rush && want.includes(top.name) && top.name !== want[0], stars: 0 }; // near: not the spell, but close enough to work with
+  if (r.near) { r.neat = r.full ? .72 + .28 * conf : .45 + .25 * conf; r.power = r.neat; } else if (!TIDY[r.name]) { r.neat = conf; r.power = conf; } else if (r.name === 'shield') { r.form = Form(strokes); r.power = .25 * conf + .25 * r.form.closed + .28 * r.form.shape + .22 * r.form.even; } else { r.neat = Neat(strokes, r.name); r.power = .4 * conf + .6 * r.neat; }
   r.power = Math.round(100 * r.power); if (r.right) r.stars = r.power >= 78 ? 3 : r.power >= 52 ? 2 : r.power >= (L.chain ? 12 : 24) ? 1 : 0; r.fussy = mod('picky') && r.stars === 1; return r;
 }
 const SOLID = { sword: 1, key: 1, ladder: 1, fish: 1, flower: 1, boat: 1, hammer: 1, umbrella: 1, sandwich: 1, pizza: 1, house: 1, tree: 1, cat: 1, car: 1, mushroom: 1, apple: 1, cup: 1, crown: 1, skull: 1, icecream: 1, bone: 1, arrow: 1, smiley: 1 }, FOOD = ['sandwich', 'pizza', 'apple', 'icecream', 'mushroom', 'cup', 'bone', 'fish'], STAYS = ['sun', 'moon', 'star', 'cloud', 'umbrella', 'bubble', 'ladder', 'boat', 'house', 'tree', 'car', 'cat', 'balloon', 'flower', 'crown', 'shield', 'arrow', 'smiley'];
@@ -73,7 +73,7 @@ $('cast').onclick = () => { if (mode !== 'draw' || !strokes.length) return; audi
 function cast(r) {
   mode = 'cast'; tries++; say(pick(TALK.casting)); let a = [1e9, 1e9, -1e9, -1e9]; for (const s of strokes) for (const [x, y] of s) a = [Math.min(a[0], x), Math.min(a[1], y), Math.max(a[2], x), Math.max(a[3], y)];
   const n = r.name, ok = r.stars > 0 && !r.fussy, final = step === L.steps.length - 1, blocks = L.chain ? ['shield', 'umbrella', 'bubble'].includes(n) : n === 'shield' || L.cover, guard = !!(ok && L.atk && blocks), messy = r.right && !ok, fight = !!(L.atk && (guard || (!ok && !(messy && L.chain))));
-  C = { t: 0, r, ok, guard, fight, messy, final, mid: L.chain && ok && !final, cover: L.chain ? n !== 'shield' || !!ATK[L.atk].sky : L.cover, win: ok && (final || !L.chain) ? (guard ? (L.chain ? L.win || 'happy' : L.win2) : L.win) : '', cx: (a[0] + a[2]) / 2, cy: (a[1] + a[3]) / 2, k: 1 / Math.max(a[2] - a[0], a[3] - a[1], .05), done: {}, block: guard ? [0, .72, .93, 1][r.stars] : 0, soot: 0, hold: 1, end: fight ? (L.chain && !(ok && final) ? 4.5 : 5.1) : ok ? (L.chain && !final ? 2.9 : 4.5) : L.chain ? 2.6 : 3.7 };
+  C = { t: 0, r, ok, guard, fight, messy, final, mid: L.chain && ok && !final, cover: L.chain ? n !== 'shield' || !!ATK[L.atk].sky : L.cover, win: ok && (final || !L.chain) ? (guard ? (L.chain ? L.win || 'happy' : L.win2) : L.says?.[n]?.[1] || L.win) : '', cx: (a[0] + a[2]) / 2, cy: (a[1] + a[3]) / 2, k: 1 / Math.max(a[2] - a[0], a[3] - a[1], .05), done: {}, block: guard ? [0, .72, .93, 1][r.stars] : 0, soot: 0, hold: 1, end: fight ? (L.chain && !(ok && final) ? 4.5 : 5.1) : ok ? (L.chain && !final ? 2.9 : 4.5) : L.chain ? 2.6 : 3.7 };
   for (let i = 0; i < 6; i++) tone(520 * 1.19 ** i, i * .07, .35, .07); C.sent = strokes; strokes = []; drawPad(); buttons();
 }
 function timeout() { cur = null; strokes = []; mode = 'cast'; lastCast = null; $('fix1').hidden = true; say(pick(TALK.slow)); C = { t: 1.1, slow: true, r: { name: 'none', all: [], p: 0, stars: 0, power: 0, im: new Float32Array(1024) }, ok: false, fight: !!L.atk, win: '', cx: 0, cy: 0, k: 1, done: { pop: 1 }, block: 0, soot: 0, hold: 1, end: 4.6, sent: [] }; drawPad(); buttons(); }
@@ -84,14 +84,14 @@ const fill = (s, n, all, k) => { const a = AN(n), o = (all || []).find(q => q.na
 const mess = n => (STUFF[n].base && Math.random() < .5 ? pick(WRONG[n]) : [STUFF[n].base ? pick(WRONG[n])[0] : pick(TITLES).replace('{x}', AN(n)).replace('{X}', cap(AN(n))).replace('{N}', cap(NAMES[n])), JOKE(n, L)]); // what a wrong spell did to this level
 const TITLES = ['{X}?!', '{X}. Of course.', 'Behold: {x}', 'Not {x}!', 'You summoned {x}', '{X} appeared', 'Why {x}?', 'Oh good, {x}'];
 function chatter(r) { // what the spellbook says about your handwriting
-  if (r.near) return spin(pick(CLOSER), L, r.near).replace(/\{a\}/g, AN(r.name));
+  if (r.full) return spin('{X}! It works exactly like {a}. That is genius, and I am annoyed.', L, r.near).replace(/\{a\}/g, AN(r.name)); if (r.near) return spin(pick(CLOSER), L, r.near).replace(/\{a\}/g, AN(r.name)); if (r.clever) return spin(pick(CLEVER), L, r.name);
   const f = s => fill(s, r.name, r.all, tries); if (!r.right && tries >= 5 && Math.random() < .4) return f(pick(TALK.many)); if (r.name === lastSpell && !r.right && Math.random() < .7) return f(pick(TALK.again));
   return f(pick(r.p > .62 ? (!r.right && Math.random() < .6 ? TALK.silly : TALK.sure) : r.p > .3 ? TALK.maybe : TALK.wild));
 }
 const discover = n => { if (SPELLS[n] && !save.found.includes(n)) save.found.push(n); };
 function settle() { // a spell has finished: what next?
   const r = C.r; if (!C.slow) { discover(r.name); if (r.near) discover(r.near); } if (!L.chain || (C.ok && C.final)) { if (C.ok) powers[step] = { n: r.name, p: r.power }; return show(); }
-  if (C.ok) { powers[step] = { n: r.name, p: r.power }; if (STAYS.includes(r.name)) { kept = kept.filter(q => q.n !== r.name); kept.push({ n: r.name, at: place(r.name) }); } step++; hint = 0; $('hint').textContent = 'Hint'; lastSpell = ''; tone(660, 0, .2, .1); tone(880, .1, .3, .1); return again(pick(TALK.step)); }
+  if (C.ok) { powers[step] = { n: r.name, p: r.power }; if (STAYS.includes(r.name)) { kept = kept.filter(q => q.n !== r.name && q.n !== { sun: 'moon', moon: 'sun' }[r.name]); kept.push({ n: r.name, at: place(r.name) }); } step++; hint = 0; $('hint').textContent = 'Hint'; lastSpell = ''; tone(660, 0, .2, .1); tone(880, .1, .3, .1); return again(pick(TALK.step)); }
   if (C.messy) return again(pick(TALK.messy)); hearts--; lastSpell = r.name; const line = C.slow ? pick(TALK.slow) : (Math.random() < .6 ? MEANTIME(r.name, L) : chatter(r)) + ' ' + pick(TALK.ouch); if (hearts <= 0) return show(); again(line); $('fix1').hidden = !!C?.slow || !lastCast;
 }
 function again(line) { C = null; mode = 'draw'; strokes = []; undoList = []; left = L.time + 2; show1('draw'); say(line, L.say); strip(); drawPad(); buttons(); }
@@ -101,7 +101,7 @@ function show() {
   const r = C.r, n = r.name, won = C.ok, was = total(); mode = 'done'; let stars = r.stars; if (L.chain && won) { const q = powers.reduce((a, b) => a + b.p, 0) / powers.length - (3 - hearts) * 13; stars = q >= 74 ? 3 : q >= 50 ? 2 : 1; if (outline) stars = Math.min(2, stars); } if (!won) stars = 0;
   if (won) save.stars[L.id] = Math.max(save.stars[L.id] || 0, stars); save.streak = stars === 3 ? save.streak + 1 : 0; save.best = Math.max(save.best, save.streak); store(); const now = total(), prize = PRIZES.filter(p => p.at > was && p.at <= now).pop(), opened = AREAS.findIndex((a, i) => i && a.need > was && a.need <= now);
   let title, tip, rows; picture(r.im);
-  if (won) { title = L.won[0]; tip = (L.alt && L.alt[n] || L.won[1]) + ' ' + pick(TALK['won' + stars]); } else if (L.chain) { title = pick(TALK.dead); tip = (STUFF[n] ? (C.joke || mess(n))[1] + ' ' : '') + pick(TALK.fate); } else if (r.right) [title, tip] = pick(TALK.fizz); else { [title, tip] = C.joke || mess(n); tip += ' ' + (Math.random() < .5 ? MEANTIME(n, L) : tip.length > 110 ? '' : Math.random() < .3 ? pick(TALK.lost) : L.fate); }
+  if (won) { title = L.won[0]; tip = WONLINE(L, n, r.near) + ' ' + pick(TALK['won' + stars]); } else if (L.chain) { title = pick(TALK.dead); tip = (STUFF[n] ? (C.joke || mess(n))[1] + ' ' : '') + pick(TALK.fate); } else if (r.right) [title, tip] = pick(TALK.fizz); else { [title, tip] = C.joke || mess(n); tip += ' ' + (Math.random() < .5 ? MEANTIME(n, L) : tip.length > 110 ? '' : Math.random() < .3 ? pick(TALK.lost) : L.fate); }
   if (L.chain) rows = powers.map(p => row(LABEL(p.n), p.p / 100)).join('') + (won ? '' : r.all.slice(0, 1).map(q => row(LABEL(q.name) + '?', q.p)).join('')); else if (r.right) rows = r.near ? row('Power', r.power / 100) + row(LABEL(r.near), clamp(r.p, 0, 1)) : row('Power', r.power / 100) + (r.form ? row('Edges joined', r.form.closed) + row('Good shape', r.form.shape) + row('Even sides', r.form.even) : row('Neatness', r.neat) + row('Readable', clamp(r.p, 0, 1))); else rows = r.all.slice(0, 3).map(q => row(LABEL(q.name), q.p)).join('');
   say(C.slow ? pick(TALK.slow) : won && save.streak >= 3 ? fill(pick(TALK.streak), n, r.all, save.streak) : chatter(r)); lastSpell = n; res(title, tip, rows, stars, L.chain ? (won ? `${hearts} of 3 hearts left` : `You got ${step} of ${L.steps.length}`) : r.near ? `You drew ${AN(r.near)}. I made it work.` : r.right ? 'How well you drew it' : 'What the spellbook thought it saw');
   $('found').textContent = `I have seen ${save.found.length} of ${EVERY.length} things`; $('fix2').hidden = C.slow || !lastCast; $('newp').hidden = !prize && opened < 1; $('newp').textContent = opened > 0 ? `New area open: ${AREAS[opened].n}!` : prize ? `New prize: ${prize.n}!` : ''; $('newp').onclick = () => (opened > 0 ? openMap(opened) : openPrizes());
@@ -154,7 +154,7 @@ const AZ = [...EVERY].sort((a, b) => NAMES[a].replace(/^the /i, '').localeCompar
 function openTeach(from) { // "that's not what I drew"
   if (!lastCast) return; const it = lastCast.near || lastCast.name; $('teachT').textContent = 'What was it?'; $('teachP').textContent = `I thought it was ${AN(it)}. Tap what you really drew and I will remember how you draw it.`; const g = $('pickg'), f = $('findq'); f.hidden = false; f.value = '';
   const done = n => { save.taught.unshift({ n, v: lastCast.v.map(x => Math.round(x * 100)), s: lastCast.strokes.map(q => q.filter((_, i) => i % 3 === 0 || i === q.length - 1).map(p => p.map(v => +v.toFixed(2)))) }); save.taught.length = Math.min(save.taught.length, 80); Look.taught = save.taught; discover(n); store(); lastCast = null; $('fix1').hidden = $('fix2').hidden = true; f.blur(); show1(from); const line = fill(pick(TALK.taught), n); if (from === 'draw') { say(line, L.say); strip(); } else say(line); };
-  const list = () => { const q = f.value.trim().toLowerCase(); g.innerHTML = ''; const ns = q ? AZ.filter(n => NAMES[n].toLowerCase().includes(q) || n.toLowerCase().includes(q)).sort((a, b) => NAMES[b].toLowerCase().startsWith(q) - NAMES[a].toLowerCase().startsWith(q)) : [...new Set([...lastCast.all.filter(n => n !== it).slice(0, 12), ...need(), ...AZ])]; for (const n of ns) g.append(cell(n, () => done(n))); if (!ns.length) { const p = document.createElement('p'); p.className = 'tip'; p.style.gridColumn = '1/-1'; p.textContent = 'I have never heard of that. Give me time.'; g.append(p); } };
+  const list = () => { const q = f.value.trim().toLowerCase(); g.innerHTML = ''; const ns = q ? AZ.filter(n => NAMES[n].toLowerCase().includes(q) || n.toLowerCase().includes(q)).sort((a, b) => NAMES[b].toLowerCase().startsWith(q) - NAMES[a].toLowerCase().startsWith(q)) : [...new Set([...lastCast.all.filter(n => n !== it).slice(0, 12), ...AZ])]; for (const n of ns) g.append(cell(n, () => done(n))); if (!ns.length) { const p = document.createElement('p'); p.className = 'tip'; p.style.gridColumn = '1/-1'; p.textContent = 'I have never heard of that. Give me time.'; g.append(p); } };
   f.oninput = list; list(); $('teachX').onclick = () => { show1(from); if (from === 'draw') say(L.say); }; show1('teach'); $('teach').scrollTop = 0; say('My mistake, apparently. Educate me.');
 }
 function openSeen() { // the collection: everything it has ever thought you drew
@@ -178,19 +178,33 @@ function rushEnd() { const s = rush.score, best = s > save.rush; save.rush = Mat
 
 /* ================= the scene ================= */
 const sc = $('scene'), sg = sc.getContext('2d'), layer = document.createElement('canvas'), lg = layer.getContext('2d');
-let W = 1, H = 1, S = 1, X0 = 0, X1 = 440, TOP = -300, D = 1, bgSky, bgLand, bgFront, tm = null;
+let W = 1, H = 1, S = 1, X0 = 0, X1 = 440, TOP = -300, D = 1, bgSky, bgFront, tm = null;
 const parts = [], KX = 306, WX = 396, GY = -22, SX = 254, SY = -70, glow = {};
 const world = g => g.setTransform(S * D, 0, 0, S * D, (W / 2 - 220 * S) * D, H * D);
 function glowOf(c) { if (glow[c]) return glow[c]; const q = document.createElement('canvas'); q.width = q.height = 64; const g = q.getContext('2d'), r = g.createRadialGradient(32, 32, 0, 32, 32, 32); r.addColorStop(0, `rgba(${c},1)`); r.addColorStop(.4, `rgba(${c},.55)`); r.addColorStop(1, `rgba(${c},0)`); g.fillStyle = r; g.fillRect(0, 0, 64, 64); return glow[c] = q; }
 const clouds = [[40, -252, 1.15, 3], [190, -290, .8, 11], [330, -262, 1, 19], [480, -300, 1.2, 27], [-90, -300, .9, 35]];
 const FX = 92, FY = -26;
-function build() {
-  const Wd = WORLDS[L.bio], classic = Wd.classic;
+// ---------- time of day ---------- a level that needs the sun starts at night and one that needs the moon starts by day; casting either one changes the sky
+const DARKNESS = l => { // does it start at night?
+  if (l.tod) return l.tod === 'night'; for (const q of l.steps) { if (q[0] === 'sun') return true; if (q[0] === 'moon') return false; if (q.includes('light bulb') && q[0] !== 'cloud') return true; } return l.shade === 'night';
+};
+const wants = n => L.steps.some(q => (n === 'cloud' ? q[0] === n : q.includes(n))), nightNow = () => { let d = DARKNESS(L); for (let i = 0; i < step; i++) { const n = powers[i]?.n; if (n === 'sun') d = false; if (n === 'moon') d = true; } if (C && C.ok && C.t > 1.3) { if (C.r.name === 'sun') d = false; if (C.r.name === 'moon') d = true; } return rush ? false : d; };
+let bg = {}, nite = 0;
+function backdrop(night) {
+  const Wd = WORLDS[L.bio], classic = Wd.classic, shade = night ? 'night' : L.shade === 'dusk' ? 'dusk' : '', o = Wd.orb && Wd.orb[0] !== 'none' ? Wd.orb : null;
+  // no second sun or moon in the sky when one of them is the answer, and no sun at night
+  const orb = !o ? ['none'] : o[0] === 'moon' ? (wants('moon') ? ['none'] : o) : night ? (wants('moon') ? ['none'] : ['moon', o[1], o[2]]) : wants('sun') ? ['none'] : o;
   const mk = () => { const c = document.createElement('canvas'); c.width = Math.round(W * D); c.height = Math.round(H * D); const g = c.getContext('2d'); world(g); return [c, g]; };
-  let g; [bgSky, g] = mk(); classic ? Scenery.sky(g, X0, X1, TOP) : worldSky(g, Wd, X0, X1, TOP);
+  let g, sky, land; [sky, g] = mk(); const deep = shade === 'night' && !Wd.dark; classic ? Scenery.sky(g, X0, X1, TOP) : worldSky(g, { ...Wd, orb: deep ? ['none'] : orb }, X0, X1, TOP);
   const [f, fg] = mk(), [n, ng] = mk(); if (classic) { Scenery.far(fg, X0, X1); Scenery.near(ng, X0, X1); } else { worldFar(fg, Wd, X0, X1); worldNear(ng, Wd, X0, X1); }
-  const dim = { dusk: 'rgba(255,110,70,.17)', night: 'rgba(16,18,86,.4)' }[L.shade]; if (dim) { g.fillStyle = dim; g.fillRect(X0, TOP, X1 - X0, -TOP); if (L.shade === 'night' && !Wd.dark) for (let i = 0; i < 40; i++) { g.fillStyle = 'rgba(255,255,240,.7)'; circle(g, X0 + hash(i + 7) * (X1 - X0), TOP + hash(i + 70) * (-TOP - 150), .7 + hash(i) * 1.2); } }
-  [bgLand, g] = mk(); g.setTransform(1, 0, 0, 1, 0, 0); g.drawImage(Light(f, S * D * .6), 0, 0); g.drawImage(Light(n, S * D * .85), 0, 0); if (dim) { world(g); g.globalCompositeOperation = 'source-atop'; g.fillStyle = dim; g.fillRect(X0, TOP, X1 - X0, -TOP); }
+  const dim = { dusk: 'rgba(255,110,70,.17)', night: deep ? 'rgba(12,14,70,.52)' : 'rgba(16,18,86,.4)' }[shade];
+  if (dim) { g.fillStyle = dim; if (deep) { const q = g.createLinearGradient(0, TOP, 0, -70); q.addColorStop(0, 'rgba(8,10,48,.9)'); q.addColorStop(.6, 'rgba(18,22,86,.78)'); q.addColorStop(1, 'rgba(40,44,120,.6)'); g.fillStyle = q; } g.fillRect(X0, TOP, X1 - X0, -TOP); if (deep) { for (let i = 0; i < 46; i++) { g.fillStyle = 'rgba(255,255,240,.75)'; circle(g, X0 + hash(i + 7) * (X1 - X0), TOP + hash(i + 70) * (-TOP - 130), .7 + hash(i) * 1.2); } worldSky(g, { sky: ['rgba(0,0,0,0)', 'rgba(0,0,0,0)'], orb }, X0, X1, TOP); } }
+  [land, g] = mk(); g.setTransform(1, 0, 0, 1, 0, 0); g.drawImage(Light(f, S * D * .6), 0, 0); g.drawImage(Light(n, S * D * .85), 0, 0); if (dim) { world(g); g.globalCompositeOperation = 'source-atop'; g.fillStyle = dim; g.fillRect(X0, TOP, X1 - X0, -TOP); }
+  return [sky, land];
+}
+const paint = (g, i) => { for (const k of [0, 1]) { const b = bg[k]; if (!b) continue; const a = !bg[1 - k] ? 1 : k ? nite : 1; if (a <= 0) continue; g.globalAlpha = a; g.drawImage(b[i], 0, 0); } g.globalAlpha = 1; };
+function build() {
+  const Wd = WORLDS[L.bio], d = +DARKNESS(L), turns = !Wd.dark && !rush && L.steps.flat().some(n => n === 'sun' || n === 'moon'); bg = { [rush ? 0 : d]: backdrop(!rush && !!d) }; if (turns) bg[1 - d] = backdrop(!d); nite = +nightNow(); bgSky = 1;
   // the front leaves are painted small and stretched, which puts them out of focus
   const q = document.createElement('canvas'); q.width = Math.ceil(W / 3); q.height = Math.ceil(H / 3); const h = q.getContext('2d'); h.setTransform(S / 3, 0, 0, S / 3, (W / 2 - 220 * S) / 3, H / 3); Scenery.front(h, X0, X1, Wd.front); bgFront = q;
 }
@@ -225,7 +239,7 @@ function place(n, right = C.ok) { // where the spell goes to work
 }
 const wk = () => (C && C.ok && !C.mid ? clamp((C.t - (C.guard ? F1 + .1 : W0)) / 1.1, 0, 1) : 0);
 function tick(dt) {
-  T += dt; const A = AMB[WORLDS[L.bio].amb]; if (A && !calm) { amb += dt; while (amb > A[0]) { amb -= A[0]; A[1](); } }
+  T += dt; nite = clamp(nite + (nightNow() ? 1 : -1) * dt / 1.1, 0, 1); const A = AMB[WORLDS[L.bio].amb]; if (A && !calm) { amb += dt; while (amb > A[0]) { amb -= A[0]; A[1](); } }
   for (const p of pops) p.t += dt; pops = pops.filter(p => p.t < 1); if (back && T > back) { back = 0; $('sayT').textContent = say.then; }
   if (mode === 'draw' && view === 'draw' && !document.hidden) { if (rush) { rush.left -= dt; bar(); if (rush.left <= 0) rushEnd(); } else if (mod('clock')) { left -= dt; bar(); if (left <= 0) timeout(); } if (!rush && (mod('sway') || (mod('fade') && strokes.length)) || (save.wear.ink !== 'gold' && strokes.length)) drawPad(); }
   if (!C && L.foe === 'dragon' && !calm && Math.random() < dt * 5) puff(mouth.nx, mouth.ny, rnd(2, 9), rnd(-14, -8), rnd(1, 1.8), 2.5, 8, '120,120,130', { soft: .5 }); if (L.id === 1 && !calm && Math.random() < dt * 2.4) puff(214 + rnd(-3, 3), -94, rnd(-3, 3), rnd(-16, -9), 1.6, 1.4, .5, '255,140,50', { add: 1 });
@@ -233,13 +247,13 @@ function tick(dt) {
   if (C) {
     C.t += dt; const t = C.t, r = C.r, n = r.name, [px, py] = place(n), a = ATK[L.atk], win = C.win;
     if (t > .85) once('pop', () => { burst(px, py, 26, ['255,236,170', '190,160,255', '255,200,70'], 120); tone(180, 0, .5, .2, 'sine', 60); tone(1200, 0, .4, .05); });
-    if (!C.slow && t > 1.15) once('joke', () => { if (r.near) say(chatter(r)); else if (!C.ok && !C.messy) { C.joke = mess(n); say(C.joke[1]); } });
+    if (!C.slow && t > 1.15) once('joke', () => { if (r.near || (r.clever && C.ok)) say(chatter(r)); else if (!C.ok && !C.messy) { C.joke = mess(n); say(C.joke[1]); } });
     antics(n, t, dt);
     if (n === 'lightning' && t > 1.2) once('zap', () => { burst(118, -130, 26, ['255,250,180', '160,210,255'], 170); tone(1600, 0, .3, .12, 'sawtooth', 90); });
     if (n === 'heart' && t > 1.2 && t < 4.4 && Math.random() < dt * 7) puff(rnd(80, 170), rnd(-200, -150), rnd(-8, 8), -26, 1.6, 5, 6, 'heart');
     if (n === 'note' && t > 1 && t < 4.4 && Math.random() < dt * 5) puff(px + rnd(-20, 40), py - 20, rnd(-16, 26), rnd(-44, -20), 1.8, 7, 8, 'music', { col: pick(['#8a5af0', '#ff7fb5', '#ffc83d', '#6fc3f5']) });
     // --- it worked: something happens to the trouble
-    if (C.mid && t > W0 && t < W0 + .8 && ['heart', 'flower', 'note', ...FOOD].includes(n) && Math.random() < dt * 12) puff(92 + rnd(-50, 60), rnd(-190, -120), rnd(-8, 8), -28, 1.4, 5, 6, 'heart');
+    if (C.mid && t > W0 && t < W0 + .8 && (['heart', 'flower', 'note', ...FOOD].includes(n) || KIND(n) === 'f') && Math.random() < dt * 12) puff(92 + rnd(-50, 60), rnd(-190, -120), rnd(-8, 8), -28, 1.4, 5, 6, 'heart');
     if (C.ok && !C.guard && t > W0) once('hit', () => { if (!['sun', 'moon', 'cloud', 'umbrella', 'bubble', 'ladder', 'boat'].includes(n)) burst(120, -100, 30, n === 'flame' ? HOT : n === 'water' || n === 'snowflake' ? ['190,236,255', '255,255,255'] : ['255,240,170', '255,255,255', '255,180,220'], 150); tone(700, 0, .25, .12, 'triangle', 1400); tone(1050, .1, .3, .1); if (n === 'hammer' || win === 'smash') { tone(120, 0, .3, .3, 'square', 50); roar(.5, .3, 900, 200); } });
     const k = wk();
     if (k > 0 && k < 1) { if (win === 'smash' && Math.random() < dt * 60) puff(92 + rnd(-60, 60), rnd(-150, -40), rnd(-90, 110), rnd(-120, 0), rnd(.6, 1.1), rnd(3, 8), 3, 'shard', { g: 320, col: pick(L.foe === 'thorns' ? ['#3f6a34', '#d82848', '#2f5230'] : L.foe === 'golem' ? ['#8c91a2', '#b0b4c2', '#6a6f80'] : ['#33364a', '#d8203c', '#8a90a8']), spin: rnd(-9, 9) }); if ((win === 'melt' || L.foe === 'house' || L.foe === 'volcano') && Math.random() < dt * 40) puff(92 + rnd(-60, 60), rnd(-120, -20), rnd(-10, 20), rnd(-60, -30), 1.5, 7, 22, '240,246,250', { soft: .7 }); if (win === 'gone' && Math.random() < dt * 50) puff(92 + rnd(-50, 60), rnd(-170, -30), rnd(-20, 20), rnd(-60, -20), 1, 4, 1, '255,240,190', { add: 1 }); }
@@ -273,7 +287,7 @@ function tick(dt) {
     }
   }
 }
-function drawKept(g, back) { for (const q of kept) { if (C && C.ok && C.r.name === q.n && C.t > .8) continue; if (!!back !== ['sun', 'moon', 'star', 'cloud', 'ladder', 'house', 'tree', 'balloon', 'crown', 'arrow', 'smiley'].includes(q.n)) continue; const [x, y, s, r] = q.at; g.save(); g.translate(x + (q.n === 'boat' ? rideX() : 0), y + Math.sin(T * 2 + x) * (['tree', 'house', 'ladder', 'car', 'flower'].includes(q.n) ? 0 : 2.4)); g.rotate(r); g.scale(s * (q.n === 'shield' ? .8 : 1), s); if (q.n === 'bubble') g.globalAlpha = .8; SPELLS[q.n](g, T); g.restore(); } }
+function drawKept(g, back) { for (const q of kept) { if (C && C.ok && C.t > .8 && (C.r.name === q.n || q.n === { sun: 'moon', moon: 'sun' }[C.r.name])) continue; if (!!back !== ['sun', 'moon', 'star', 'cloud', 'ladder', 'house', 'tree', 'balloon', 'crown', 'arrow', 'smiley'].includes(q.n)) continue; const [x, y, s, r] = q.at; g.save(); g.translate(x + (q.n === 'boat' ? rideX() : 0), y + Math.sin(T * 2 + x) * (['tree', 'house', 'ladder', 'car', 'flower'].includes(q.n) ? 0 : 2.4)); g.rotate(r); g.scale(s * (q.n === 'shield' ? .8 : 1), s); if (q.n === 'bubble') g.globalAlpha = .8; SPELLS[q.n](g, T); g.restore(); } }
 function drawSpell(g, back) {
   if (C && C.t >= .85 && KIND(C.r.name)) { if (back) return; const t = C.t, [x, y, s, r, a, q] = antic(C.r.name, t), p = Math.min(1, (t - .85) / .2), e = p < 1 ? 1.3 * Math.sin(p * Math.PI * .63) : 1; if (a <= 0) return; g.save(); g.translate(x, y + q * s * .8); g.rotate(r); g.scale(s * e * (1 + q), s * e * (1 - q)); g.globalAlpha = a; SPELLS[C.r.name](g, t); g.restore(); g.globalAlpha = 1; return; }
   if (!C || C.t < .8 || !SPELLS[C.r.name]) return; const t = C.t, n = C.r.name; if (!!back !== ((L.chain && C.ok && ['house', 'tree', 'ladder', 'star', 'cloud'].includes(n)) || n === 'sun' || n === 'moon' || (n === 'cloud' && L.id === 23) || (n === 'ladder' && L.where === 'climb'))) return;
@@ -299,7 +313,7 @@ function drawSpell(g, back) {
   g.restore(); g.globalAlpha = 1;
 }
 // ---------- wrong things have a life of their own ----------
-const KIND = n => (STUFF[n] && !STUFF[n].base ? STUFF[n].k : '');
+const KIND = n => (STUFF[n] && !STUFF[n].base ? (C && C.ok && ['fish', 'fly', 'coin'].includes((L.steps[step] || [])[0]) ? 'f' : STUFF[n].k) : ''); // a hungry villain eats whatever it asked for
 const ground = (P, s) => -30 - s * .92;
 function antic(n, t) { // where a mistake is at this moment: [x, y, size, turn, alpha, squash]
   const k = KIND(n), q = clamp((t - 1.15) / .55, 0, 1), z = clamp((t - C.end + .9) / .6, 0, 1), late = clamp((t - (L.atk ? F0 + .5 : 2.3)) / 1, 0, 1), s = k === 'b' ? 52 : k === 'h' || k === 'v' ? 40 : 36, gy = ground(0, s), hx = mouth.nx, hy = mouth.ny; let x = SX, y = SY, r = 0, a = 1 - z, sq = 0;
@@ -351,14 +365,14 @@ function people(g, t) { // trouble on the left, the one in need, and you
   drawSpell(g);
 }
 function render() {
-  sg.setTransform(1, 0, 0, 1, 0, 0); sg.globalAlpha = 1; sg.globalCompositeOperation = 'source-over'; sg.drawImage(bgSky, 0, 0);
+  sg.setTransform(1, 0, 0, 1, 0, 0); sg.globalAlpha = 1; sg.globalCompositeOperation = 'source-over'; paint(sg, 0);
   const Wd = WORLDS[L.bio], t = C ? C.t : 0, fire = C && C.fight ? clamp((t - F0 + .1) * 4, 0, 1) * clamp((F1 + .25 - t) * 3, 0, 1) : 0, a = ATK[L.atk] || {};
   if (fire && !calm) sg.setTransform(1, 0, 0, 1, Math.sin(T * 70) * 1.6 * fire * D, Math.sin(T * 57) * 1.3 * fire * D);
   const base = sg.getTransform(), W2 = () => { world(sg); sg.setTransform(base.multiply(sg.getTransform())); };
   W2(); const span = X1 - X0 + 200, classic = Wd.classic;
-  if (classic || Wd.clouds) for (const [x, y, s, n] of clouds) { const q = ((x + T * 3 * s - X0 + 100) % span + span) % span + X0 - 100; sg.globalAlpha = .94; Scenery.cloud(sg, q, Math.max(y, TOP + 34 + (n % 5) * 9), s, n, Wd.cc); } sg.globalAlpha = 1;
+  if ((classic || Wd.clouds) && !wants('cloud') && nite < 1) for (const [x, y, s, n] of clouds) { const q = ((x + T * 3 * s - X0 + 100) % span + span) % span + X0 - 100; sg.globalAlpha = .94 * (1 - nite); Scenery.cloud(sg, q, Math.max(y, TOP + 34 + (n % 5) * 9), s, n, Wd.cc); } sg.globalAlpha = 1;
   if (classic) { sg.strokeStyle = 'rgba(40,60,90,.7)'; sg.lineWidth = 1.3; sg.lineCap = 'round'; for (let i = 0; i < 5; i++) { const x = ((T * 9 + i * 13 + 120) % span) + X0 - 100, y = -224 - (i % 3) * 7 - i * 2, f = Math.sin(T * 7 + i) * 2.4; sg.beginPath(); sg.moveTo(x - 5, y - f); sg.quadraticCurveTo(x - 2, y - 2, x, y); sg.quadraticCurveTo(x + 2, y - 2, x + 5, y - f); sg.stroke(); } Scenery.balloon(sg, 404 + Math.sin(T * .16) * 9, Math.max(TOP + 92, -292) + Math.sin(T * .7) * 3); }
-  sg.setTransform(base); sg.drawImage(bgLand, 0, 0); W2(); if (classic) { drawFlags(sg, T); drawWaterShine(sg, T); }
+  sg.setTransform(base); paint(sg, 1); W2(); if (classic) { drawFlags(sg, T); drawWaterShine(sg, T); }
   const k = wk(), sky = C && t > .9 ? clamp((t - .9) * 2, 0, 1) * (C.ok ? 1 : clamp((C.end - t) * 2, 0, 1)) : 0, n = C ? C.r.name : '', gloom = (Wd.gloom || 0) * (1 - k) * (n === 'sun' || n === 'star' || n === 'flame' ? 1 - sky * .4 : 1);
   if (gloom > .01) { const q = sg.createRadialGradient(wand.x, wand.y, 20, wand.x, wand.y, 210); q.addColorStop(0, `rgba(6,4,20,${gloom * .1})`); q.addColorStop(1, `rgba(6,4,20,${gloom})`); sg.fillStyle = q; sg.fillRect(X0, TOP, X1 - X0, -TOP); }
   if (n === 'moon' && sky) { sg.fillStyle = `rgba(10,16,60,${.42 * sky})`; sg.fillRect(X0, TOP, X1 - X0, -TOP); }
@@ -391,7 +405,7 @@ function start(d) {
   if (d?.view === 'draw') { go(L.id); if (L.chain && d.step < L.steps.length) { step = d.step | 0; hearts = d.hearts || 3; powers = d.powers || []; kept = d.kept || []; } if (Array.isArray(d.strokes)) strokes = d.strokes; strip(); drawPad(); buttons(); } else home();
   document.fonts?.ready.then(() => { drawPad(); for (const k in pictures) delete pictures[k]; }); requestAnimationFrame(loop);
 }
-window.BadWizard = { judge, openSeen, openTeach, go, home, openMap, openPrizes, startRush, save, state: () => ({ id: L.id, step, hearts, mode, view, left, kept: kept.map(k => k.n), rush }), draw(s) { strokes = s; }, cast(n) { if (!TIDY[n]) { mode = 'draw'; strokes = [[[0, 0], [.1, .1]]]; const r = judge(strokes); Object.assign(r, { name: n, right: false, near: '', stars: 0, p: .7 }); lastCast = { strokes, name: n, all: [], v: unit(Look.sense) }; return cast(r); } strokes = TIDY[n][0].map(s => s.map(([x, y]) => [x * .35, y * .35])); $('cast').disabled = false; $('cast').click(); }, sim(s) { manual = true; for (let i = 0; i < s * 30; i++) tick(1 / 30); }, step(s) { manual = true; for (let i = 0; i < s * 60; i++) { tick(1 / 60); if (i % 5 === 0) render(); } render(); } }; // for testing
+window.BadWizard = { judge, openSeen, openTeach, go, home, openMap, openPrizes, startRush, save, state: () => ({ id: L.id, step, hearts, mode, view, left, kept: kept.map(k => k.n), rush }), draw(s) { strokes = s; }, cast(n) { if (!TIDY[n]) { mode = 'draw'; strokes = [[[0, 0], [.1, .1]]]; const r = judge(strokes); const yes = need().includes(n); Object.assign(r, { name: n, right: yes, near: '', clever: yes && n !== need()[0], stars: yes ? 3 : 0, power: 90, p: .7 }); lastCast = { strokes, name: n, all: [], v: unit(Look.sense) }; return cast(r); } strokes = TIDY[n][0].map(s => s.map(([x, y]) => [x * .35, y * .35])); $('cast').disabled = false; $('cast').click(); }, sim(s) { manual = true; for (let i = 0; i < s * 30; i++) tick(1 / 30); }, step(s) { manual = true; for (let i = 0; i < s * 60; i++) { tick(1 / 60); if (i % 5 === 0) render(); } render(); } }; // for testing
 window.claude?.hot?.ready ? window.claude.hot.ready(start) : start(window.claude?.hot?.data);
 
 reread();

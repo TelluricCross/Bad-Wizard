@@ -1,13 +1,15 @@
 # Bad Wizard
 
-**Version beta.3.** A drawing puzzle game. Something is going wrong, and you fix it by drawing the right spell. A small AI built into the game works out what you drew and casts that, whether or not it's what you meant.
+**Version beta.4.** A drawing puzzle game. Something is going wrong, and you fix it by drawing the right spell. A small AI built into the game works out what you drew and casts that, whether or not it's what you meant.
 
 ## What's in it
 
 - **301 levels in six areas:** Storybook Kingdom, The Deep, The Wild West, Outer Space, Dino Land and The Land of Nonsense, then one last page.
 - **Spell chains:** from The Deep onwards you cast several spells in the right order, with three hearts.
 - **It gets harder:** clocks, wobbly paper, mirror paper, vanishing ink, low ink and a fussy spellbook.
-- **580 things it can recognize.** 36 of them are spells that solve levels. The rest are wonderful mistakes, each with its own picture, its own antics and its own joke about the level you are in.
+- **581 things it can recognize.** 36 of them are spells that solve levels. The rest are wonderful mistakes, each with its own picture, its own antics and its own joke about the level you are in.
+- **More than one right answer:** 250 levels accept anything that would sensibly work, for full marks.
+- **Hints** that start easy and get trickier in later levels.
 - **Close enough:** draw a garden hose when you needed water and it will make do, for two stars at most.
 - **Things seen:** a collection of everything it has ever thought you drew.
 - **Stars:** up to three a level. They open new areas and 25 prizes (hats, robes, inks, pets, spellbook voices and Spell Rush).
@@ -22,9 +24,9 @@ Open `index.html` through a web server or GitHub Pages. Draw with a finger or mo
 - `js/net.js` holds a small neural network (about 1.7 million weights). It runs on the player's device, and drawings never leave it.
 - It looks at each drawing three slightly different ways, averages the answers, and always picks its best guess. It leans towards a spell that would help.
 - When it is wrong, the player can tap "That's not what I drew". It remembers that drawing on the device and checks new ones against it.
-- 320 of the 580 things were learned from real people's drawings, about 12,000 of each. The other 260 were learned from icons, handwriting fonts and computer-made doodles that were bent, wobbled and scribbled on, so it is less sure of those.
+- 320 of the 581 things were learned from real people's drawings, about 12,000 of each. The other 261 were learned from icons, handwriting fonts and computer-made doodles that were bent, wobbled and scribbled on, so it is less sure of those.
 
-How good is it? On 2,900 drawings by real people that it had never seen, it gets the spell right about 92% of the time in play (the version before managed 74% on the same drawings, choosing between only 36 things). With no help from the level, choosing between all 580, it names 76% of real people's drawings correctly. It scores 94% on the things learned from icons and computer-made doodles, but that was measured on more of the same, so expect less from real hands. Hardest for it: coolers, markers, bears and squiggles.
+How good is it? On 2,900 drawings by real people that it had never seen, it gets the spell right about 92% of the time in play (the version before managed 74% on the same drawings, choosing between only 36 things). With no help from the level, choosing between all 581, it names 76% of real people's drawings correctly. It scores 94% on the things learned from icons and computer-made doodles, but that was measured on more of the same, so expect less from real hands. Hardest for it: coolers, markers, bears and squiggles.
 
 ## Files
 
@@ -37,6 +39,9 @@ How good is it? On 2,900 drawings by real people that it had never seen, it gets
 | `js/foes.js`, `js/foes2.js` | Creatures, hazards and people |
 | `js/art.js` | Dragon, knight, wizard, spells and lighting |
 | `js/stuff.js` | Everything it can recognize, the jokes, and which things are close enough |
+| `js/answers.js` | Every level's extra right answers, and what the spellbook says about them |
+| `js/intros.js` | Level openings, reworded to be fair |
+| `js/hints.js` | Hints in three strengths |
 | `js/pictures.js` | A small picture of each thing |
 | `js/recog.js` | Reads, scores and remembers drawings |
 | `js/net.js` | The trained network |
@@ -52,7 +57,7 @@ node make-doodles.js names
 node make-doodles.js 101 3000000 data/a && node make-doodles.js 202 3000000 data/b
 node make-doodles.js 77 58000 data/t test
 python3 train.py 1.6
-python3 export.py beta.4
+python3 export.py beta.5
 ```
 
 ## Releasing an update
