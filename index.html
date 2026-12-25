@@ -1,0 +1,86 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Bad Wizard</title>
+<meta name="claude:search" content="Bad Wizard is a drawing puzzle game. A red dragon is about to roast a knight in a sunny valley with a castle and waterfall, and the player draws a spell with a finger to protect him. A small neural network inside the page works out what was drawn and casts it, so a neat shield blocks the fire and anything else goes wrong in its own way. Toy-box cartoon look with wooden planks and gold buttons. Similar to doodle recognition and spell drawing games.">
+<meta name="theme-color" content="#0f2a3d">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/icon-192.png" type="image/png">
+<link rel="apple-touch-icon" href="icons/icon-192.png">
+<style>
+@font-face{font-family:"Lilita One";src:url(fonts/LilitaOne-Regular.woff) format("woff");font-display:swap}
+@font-face{font-family:Nunito;src:url(fonts/Nunito-VariableFont_wght.woff) format("woff");font-weight:500 800;font-display:swap}
+:root{color-scheme:dark;--bg:#0f2a3d;--deep:#0a1f2e;--plank:#c98a4b;--ink:#f3f7fa;--mute:#a9bfce;--gold:#ffc83d;--panel:#163a52}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:600 16px/1.4 Nunito,system-ui,sans-serif;overflow:hidden;overscroll-behavior:none;-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent}
+h1,h2,.lil{font-family:"Lilita One",Nunito,sans-serif;font-weight:400;line-height:1.05;margin:0}
+button{font:inherit;color:inherit;cursor:pointer;touch-action:manipulation}
+button:focus-visible{outline:3px solid #fff;outline-offset:2px}
+[hidden]{display:none!important}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+.app{height:100%;display:grid;grid-template:minmax(0,1fr) minmax(0,1.02fr)/minmax(0,1fr)}
+</style>
+</head>
+<body>
+<div class="app">
+<style>
+.stage{position:relative;overflow:hidden;background:#4b9fd6}
+#scene{position:absolute;inset:0;width:100%;height:100%;display:block}
+.bar{position:absolute;inset:0 0 auto;display:flex;align-items:flex-start;gap:8px;padding:max(10px,env(safe-area-inset-top)) max(12px,env(safe-area-inset-right)) 0 max(12px,env(safe-area-inset-left));pointer-events:none}
+.bar h1{font-size:clamp(28px,7.5vmin,44px);color:var(--gold);margin-right:auto;text-shadow:0 2px 0 #a5641c,0 4px 0 #7a430f,0 6px 12px rgba(0,20,40,.55)}
+.chip{pointer-events:auto;background:var(--deep);border:2px solid #24506c;border-radius:999px;padding:6px 13px;font-weight:800;font-size:14px;min-height:38px;display:flex;align-items:center;white-space:nowrap}
+button.chip{min-height:44px;margin-top:-3px}
+</style>
+<section class="stage">
+  <canvas id="scene" aria-label="A red dragon on a pile of gold faces a small knight. A wizard stands behind the knight."></canvas>
+  <header class="bar"><h1>Bad Wizard</h1><span class="chip">Stage 1</span><button class="chip" id="snd" aria-pressed="true">Sound on</button></header>
+</section>
+<style>
+.housing{background:repeating-linear-gradient(0deg,var(--plank) 0 34px,#b97b3e 34px 36px);padding:9px max(9px,env(safe-area-inset-right)) max(9px,env(safe-area-inset-bottom)) max(9px,env(safe-area-inset-left));box-shadow:0 -5px 0 #8e5a2b,0 -12px 22px rgba(0,20,40,.35);position:relative;display:flex}
+.inner{flex:1;background:var(--deep);border:3px solid #6e4320;border-radius:14px;padding:9px;display:flex;flex-direction:column;gap:8px}
+.say{margin:0;background:#241a4a;border:2px solid #b34fd0;border-radius:12px;padding:7px 12px;font-size:15px;line-height:1.3}.say b{font:400 16px "Lilita One",sans-serif;color:var(--gold);margin-right:4px}
+.draw,.res{flex:1;display:flex;flex-direction:column;gap:8px}
+.pad{flex:1;position:relative;border-radius:12px;overflow:hidden;background:radial-gradient(circle at 50% 45%,#23577a,#123650 75%);box-shadow:inset 0 0 0 2px #2c6385}
+#pad{position:absolute;inset:0;width:100%;height:100%;touch-action:none;cursor:crosshair}
+.tools{display:flex;gap:7px}
+.tb{background:var(--panel);border:2px solid #2c5c7a;border-radius:11px;padding:6px 13px;font-weight:800;min-height:48px}.tb:active{transform:translateY(2px)}
+.big{flex:1;border:0;border-radius:13px;font:400 23px "Lilita One",Nunito,sans-serif;background:linear-gradient(#ffd75e,#f5a623);color:#5a2e00;box-shadow:0 5px 0 #b06c0c;min-height:46px;margin-bottom:4px;padding:4px 14px;white-space:nowrap}
+.big:active{transform:translateY(3px);box-shadow:0 2px 0 #b06c0c}
+.tools [disabled]{filter:grayscale(.8);opacity:.5;cursor:default}
+.res{overflow-y:auto}.res .tools{position:sticky;bottom:0;background:var(--deep);padding-top:4px}
+.top{display:flex;gap:12px;align-items:center}
+#seen{width:92px;height:92px;flex:none;border-radius:10px;border:2px solid #2c6385;image-rendering:pixelated;background:#0d2c42}
+.top h2{font-size:clamp(23px,6.4vw,30px);color:var(--gold)}.top p{margin:4px 0 0;font-size:14px;color:var(--mute)}
+.stars{font:400 25px/1 "Lilita One",sans-serif;letter-spacing:2px;color:#35596f}.stars i{font-style:normal;color:var(--gold)}
+.rows{display:grid;gap:5px}
+.r{display:grid;grid-template-columns:92px 1fr 42px;gap:12px;align-items:center;font-size:14px;font-weight:800}.r>span:last-child{text-align:right}
+.r div{height:13px;border-radius:7px;background:#1b4460;overflow:hidden}.r div i{display:block;height:100%;border-radius:7px;background:linear-gradient(#ffd75e,#f5a623)}.r:not(:first-child) div i{background:#4f9fce}
+.tip{margin:0;font-size:15px}
+.found{margin:auto 0 0;font-size:14px;color:var(--mute)}
+@media (min-aspect-ratio:1/1){.app{grid-template:minmax(0,1fr)/minmax(0,1.32fr) minmax(300px,1fr)}.housing{box-shadow:-5px 0 0 #8e5a2b,-12px 0 22px rgba(0,20,40,.35)}}
+@media (max-height:430px){.say{font-size:14px;padding:5px 10px}#seen{width:70px;height:70px}.tb{min-height:44px}.res,.draw{gap:6px}.r{font-size:13px}}
+</style>
+<section class="housing"><div class="inner">
+  <p class="say" id="say" aria-live="polite"><b>Spellbook:</b> <span id="sayT">That dragon is about to roast the knight. Draw something that will save him.</span></p>
+  <div class="draw" id="draw">
+    <div class="pad"><canvas id="pad" aria-label="Draw your spell here"></canvas></div>
+    <div class="tools"><button class="tb" id="undo">Undo</button><button class="tb" id="clear">Clear</button><button class="tb" id="hint">Hint</button><button class="big" id="cast">Cast!</button></div>
+  </div>
+  <div class="res" id="res" hidden>
+    <div class="top"><canvas id="seen" width="32" height="32" aria-label="Your drawing as the spellbook sees it"></canvas><div><div class="stars" id="stars"></div><h2 id="rt"></h2><p>What the spellbook saw</p></div></div>
+    <div class="rows" id="rows"></div>
+    <p class="tip" id="tip"></p>
+    <p class="found" id="found"></p>
+    <div class="tools"><button class="big" id="again">Try again</button></div>
+  </div>
+</div></section>
+</div>
+<script src="js/net.js"></script>
+<script src="js/recog.js"></script>
+<script src="js/art.js"></script>
+<script src="js/game.js"></script>
+</body>
+</html>
