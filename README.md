@@ -1,6 +1,6 @@
 # Bad Wizard
 
-**Version beta.4.** A drawing puzzle game. Something is going wrong, and you fix it by drawing the right spell. A small AI built into the game works out what you drew and casts that, whether or not it's what you meant.
+**Version beta.5.** A drawing puzzle game. Something is going wrong, and you fix it by drawing the right spell. A small AI built into the game works out what you drew and casts that, whether or not it's what you meant.
 
 ## What's in it
 
@@ -57,7 +57,7 @@ node make-doodles.js names
 node make-doodles.js 101 3000000 data/a && node make-doodles.js 202 3000000 data/b
 node make-doodles.js 77 58000 data/t test
 python3 train.py 1.6
-python3 export.py beta.5
+python3 export.py beta.6
 ```
 
 ## Releasing an update
