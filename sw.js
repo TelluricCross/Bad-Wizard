@@ -1,6 +1,6 @@
 // Keeps the game on the phone so it opens fast and plays offline.
 // Change VERSION with every update: that is what makes phones fetch the new one and show "tap to update".
-const VERSION = 'bad-wizard-2.0';
+const VERSION = 'bad-wizard-beta.2';
 const FILES = ['./', 'index.html', 'manifest.webmanifest', 'icons/icon-192.png', 'icons/icon-512.png', 'fonts/LilitaOne-Regular.woff', 'fonts/Nunito-VariableFont_wght.woff', 'js/patchnotes.js', 'js/net.js', 'js/recog.js', 'js/art.js', 'js/foes.js', 'js/worlds.js', 'js/levels.js', 'js/game.js'];
 self.addEventListener('install', e => { e.waitUntil(caches.open(VERSION).then(c => c.addAll(FILES.map(f => new Request(f, { cache: 'reload' })))).then(() => self.skipWaiting())); });
 // only ever delete this game's own old copies: other games share this website address

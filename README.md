@@ -1,6 +1,6 @@
 # Bad Wizard
 
-**Version 2.0.** A drawing puzzle game. Each stage is a scenario, and you solve it by drawing the right spell. A small AI built into the game works out what you drew and casts that, whether or not it's what you meant.
+**Version beta.2.** A drawing puzzle game. Each stage is a scenario, and you solve it by drawing the right spell. A small AI built into the game works out what you drew and casts that, whether or not it's what you meant.
 
 ## What's in it
 
