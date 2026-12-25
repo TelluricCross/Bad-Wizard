@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Bad Wizard</title>
-<meta name="claude:search" content="Bad Wizard is a drawing puzzle game with 51 fantasy levels. In each one something is going wrong, such as a dragon, a haunted graveyard or a grumpy ogre, and the player draws a spell with a finger to fix it. A small neural network inside the page guesses which of 20 spells was drawn, casts it, and a snarky spellbook comments. Toy-box cartoon look with wooden planks and gold buttons. Similar to doodle recognition and spell drawing games.">
+<meta name="claude:search" content="Bad Wizard is a drawing puzzle game with 301 levels in six areas: a storybook kingdom, the deep sea, the wild west, outer space, dino land and a land of nonsense. The player draws spells with a finger, often several in the right order, and a small neural network inside the page guesses which of 36 things was drawn while a snarky spellbook comments. It has a main menu, a star map, prizes to unlock, hearts, timers and a timed Spell Rush mode. Toy-box cartoon look with wooden planks and gold buttons. Similar to doodle recognition and spell drawing games.">
 <meta name="theme-color" content="#0f2a3d">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icons/icon-192.png" type="image/png">
@@ -37,7 +37,7 @@ button.chip{min-height:44px;margin-top:-3px}
 </style>
 <section class="stage">
   <canvas id="scene" aria-label="The scene: trouble on the left, someone who needs help on the right, and the wizard behind them."></canvas>
-  <header class="bar"><div class="ttl"><h1>Bad Wizard</h1><p id="lvName"></p></div><button class="chip" id="lvBtn">Level 1</button><button class="chip" id="snd" aria-pressed="true">Sound on</button></header>
+  <header class="bar"><div class="ttl"><h1>Bad Wizard</h1><p id="lvName"></p></div><button class="chip" id="lvBtn">Menu</button><button class="chip" id="snd" aria-pressed="true">Sound on</button></header>
 </section>
 <style>
 .housing{background:repeating-linear-gradient(0deg,var(--plank) 0 34px,#b97b3e 34px 36px);padding:9px max(9px,env(safe-area-inset-right)) max(9px,env(safe-area-inset-bottom)) max(9px,env(safe-area-inset-left));box-shadow:0 -5px 0 #8e5a2b,0 -12px 22px rgba(0,20,40,.35);position:relative;display:flex}
@@ -61,26 +61,43 @@ button.chip{min-height:44px;margin-top:-3px}
 .r div{height:13px;border-radius:7px;background:#1b4460;overflow:hidden}.r div i{display:block;height:100%;border-radius:7px;background:linear-gradient(#ffd75e,#f5a623)}.r:not(:first-child) div i{background:#4f9fce}
 .tip{margin:0;font-size:15px}
 .tools .side{padding-inline:18px}
-.map{flex:1;overflow-y:auto;display:flex;flex-direction:column;gap:9px}.map header{display:flex;align-items:center;gap:10px;position:sticky;top:0;background:var(--deep);padding-bottom:6px}.map h2{font-size:23px;color:var(--gold);margin-right:auto}.map header b{color:var(--gold);white-space:nowrap}
-.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(104px,1fr));gap:7px}.grid button{background:var(--panel);border:2px solid #2c5c7a;border-radius:11px;padding:6px 7px;min-height:76px;display:grid;align-content:space-between;text-align:left;font-size:13px;line-height:1.15;font-weight:800}.grid button b{font:400 19px/1 "Lilita One",sans-serif;color:#ffe9a8}.grid button.on{border-color:var(--gold)}.grid button.won{background:#1d4a3f;border-color:#3f8a6a}.grid .s{color:#35596f;font-size:15px;letter-spacing:1px}.grid .s i{font-style:normal;color:var(--gold)}
+.map,.menu{flex:1;overflow-y:auto;display:flex;flex-direction:column;gap:9px}.map header{display:flex;align-items:center;gap:10px;position:sticky;top:0;background:var(--deep);padding-bottom:6px;z-index:2}.map h2{font-size:23px;color:var(--gold);margin-right:auto}.map header b{color:var(--gold);white-space:nowrap}
+.play{flex:none;font-size:27px;min-height:62px}.play small{display:block;font:800 14px Nunito,sans-serif}
+.mg{display:grid;grid-template-columns:1fr 1fr;gap:9px}.mg .tb{display:grid;gap:2px;text-align:left;padding:9px 13px;min-height:66px;align-content:center;font-size:13.5px;color:var(--mute)}.mg b{font:400 19px/1.1 "Lilita One",sans-serif;color:var(--ink)}.mg .tb.new{border-color:var(--gold)}.mg .tb.new span{color:var(--gold)}
+#areas{display:grid;gap:9px}.area{border:0;border-radius:14px;padding:0;overflow:hidden;display:grid;grid-template-columns:86px 1fr;align-items:center;text-align:left;width:100%;min-height:82px;color:#fff;position:relative}.area canvas{width:86px;height:82px;display:block}.area div{padding:7px 12px 9px 4px;text-shadow:0 1px 3px rgba(0,10,30,.75)}.area h3{font:400 20px/1.1 "Lilita One",sans-serif;margin:0}.area p{margin:2px 0 5px;font-size:13.5px;line-height:1.25}.area u{display:block;height:9px;border-radius:5px;background:rgba(0,10,30,.5);overflow:hidden;text-decoration:none}.area u i{display:block;height:100%;background:linear-gradient(#ffd75e,#f5a623);border-radius:5px}.area.locked{filter:saturate(.35) brightness(.72)}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(58px,1fr));gap:6px;margin-bottom:4px}.grid button{background:var(--panel);border:2px solid #2c5c7a;border-radius:11px;padding:4px 2px;min-height:54px;display:grid;justify-items:center;align-content:center;gap:1px;color:#ffe9a8;font:400 19px/1 "Lilita One",sans-serif}.grid .boss{border-color:#c8566a;background:#4a2038}.grid .won{background:#1d4a3f;border-color:#3f8a6a}.grid .on{border-color:var(--gold);box-shadow:0 0 0 2px var(--gold)}.grid [disabled]{opacity:.38;cursor:default}.grid .s{color:#35596f;font-size:13px}.grid .s i{font-style:normal;color:var(--gold)}
+#plist{display:grid;gap:7px}.pz{display:grid;grid-template-columns:52px 1fr auto;gap:11px;align-items:center;background:var(--panel);border:2px solid #2c5c7a;border-radius:12px;padding:6px 10px 6px 6px;text-align:left;min-height:64px;width:100%}.pz canvas{width:52px;height:52px;border-radius:9px;background:#0d2c42}.pz b{display:block;font-size:16px}.pz span{font-size:13.5px;color:var(--mute);line-height:1.25;display:block}.pz em{font:400 16px "Lilita One",sans-serif;color:var(--gold);white-space:nowrap}.pz.on{border-color:var(--gold);background:#1f4a66}.pz[disabled]{opacity:.6;cursor:default}
+.pickg{display:grid;grid-template-columns:repeat(auto-fill,minmax(66px,1fr));gap:6px}.pickg button{background:var(--panel);border:2px solid #2c5c7a;border-radius:11px;padding:5px 2px;display:grid;justify-items:center;font-size:13px;line-height:1.1;font-weight:800;min-height:74px;align-content:center;gap:3px}.pickg canvas{width:40px;height:40px}
+.strip{display:flex;align-items:center;gap:10px}.slots{display:flex;gap:5px}.slots canvas,.slots b{width:32px;height:32px;border-radius:9px;background:var(--panel);border:2px solid #2c5c7a;display:grid;place-items:center;font:400 18px "Lilita One",sans-serif;color:#5f8aa4}.slots b.now{border-color:var(--gold);color:var(--gold)}.slots canvas{border-color:#3f8a6a;background:#1d4a3f}.tb2{flex:1;height:13px;border-radius:7px;background:#1b4460;overflow:hidden}.tb2 i{display:block;height:100%;border-radius:7px;background:linear-gradient(#8fe0a0,#4fae6a);width:100%}.tb2 i.low{background:linear-gradient(#ff9a7a,#e0402e)}.hearts{color:#ff5f7a;font-size:20px;letter-spacing:1px;line-height:1;white-space:nowrap}.hearts i{font-style:normal;color:#35596f}.hearts b{font:400 18px "Lilita One",sans-serif;color:var(--gold)}
+.modt{position:absolute;left:9px;top:7px;font-size:13px;font-weight:800;color:#ffd98a;pointer-events:none}.fix{position:absolute;right:6px;top:4px;background:rgba(10,31,46,.85);border:0;border-radius:9px;padding:6px 10px;font-size:13px;font-weight:800;min-height:36px;color:#cfe4f2;text-decoration:underline}
+.gold{color:var(--gold)!important;font-weight:800;font-size:15px!important}
+body.home .bar h1{font-size:clamp(46px,14vmin,84px)}body.home #lvName{font-size:19px}body.home #lvBtn{display:none}
 .notes{font-size:14px;color:var(--mute)}.notes h3{margin:8px 0 2px;color:var(--ink);font-size:15px}.notes ul{margin:0;padding-left:18px}.linkb{background:none;border:0;padding:8px 0;min-height:44px;color:var(--mute);text-decoration:underline;font-size:14px;text-align:left}
 .updbar{position:fixed;left:50%;top:calc(84px + env(safe-area-inset-top,0px));transform:translateX(-50%);z-index:90;background:linear-gradient(#ffe066,#f0a81c);color:#3a2300;border:3px solid #fff4c2;border-radius:16px;font:800 17px Nunito,sans-serif;padding:12px 20px;box-shadow:0 4px 0 #8a5a00,0 8px 24px rgba(0,0,0,.45);white-space:nowrap}.updbar b{text-decoration:underline}
-.found{margin:auto 0 0;font-size:14px;color:var(--mute)}
+.found{margin:auto 0 0;font-size:14px;color:var(--mute);display:flex;flex-wrap:wrap;align-items:center;gap:0 14px}
 @media (min-aspect-ratio:1/1){.app{grid-template:minmax(0,1fr)/minmax(0,1.32fr) minmax(300px,1fr)}.housing{box-shadow:-5px 0 0 #8e5a2b,-12px 0 22px rgba(0,20,40,.35)}}
 @media (max-height:430px){.say{font-size:14px;padding:5px 10px}#seen{width:70px;height:70px}.tb{min-height:44px}.res,.draw{gap:6px}.r{font-size:13px}}
 </style>
 <section class="housing"><div class="inner">
   <p class="say" id="say" aria-live="polite"><b>Spellbook:</b> <span id="sayT">That dragon is about to roast the knight. Draw something that will save him.</span></p>
-  <div class="map" id="map" hidden><header><h2>Choose a level</h2><b id="total"></b><button class="tb" id="mapX">Close</button></header><div class="grid" id="grid"></div><button class="linkb" id="newsB" aria-expanded="false"></button><div class="notes" id="news" hidden></div></div>
+  <div class="menu" id="menu" hidden>
+    <button class="big play" id="mPlay">Play</button>
+    <div class="mg"><button class="tb" id="mMap"><b>Level map</b><span id="mMapS"></span></button><button class="tb" id="mPrize"><b>Star prizes</b><span id="mPrizeS"></span></button><button class="tb" id="mRush"><b>Spell Rush</b><span id="mRushS"></span></button><button class="tb" id="mTeach"><b>What it has learned</b><span id="mTeachS"></span></button></div>
+    <button class="linkb" id="newsB" aria-expanded="false"></button><div class="notes" id="news" hidden></div>
+  </div>
+  <div class="map" id="map" hidden><header><h2>Level map</h2><b id="total"></b><button class="tb" id="mapX">Back</button></header><div id="areas"></div></div>
+  <div class="map" id="prizes" hidden><header><h2>Star prizes</h2><b id="total2"></b><button class="tb" id="prizeX">Back</button></header><div id="plist"></div></div>
+  <div class="map" id="teach" hidden><header><h2 id="teachT">What was it?</h2><button class="tb" id="teachX">Back</button></header><p class="tip" id="teachP"></p><div class="pickg" id="pickg"></div></div>
   <div class="draw" id="draw">
-    <div class="pad"><canvas id="pad" aria-label="Draw your spell here"></canvas></div>
+    <div class="strip" id="strip" hidden><div class="slots" id="slots"></div><div class="tb2"><i id="tbar"></i></div><div class="hearts" id="hearts"></div></div>
+    <div class="pad"><canvas id="pad" aria-label="Draw your spell here"></canvas><span class="modt" id="modt"></span><button class="fix" id="fix1" hidden>That's not what I drew</button></div>
     <div class="tools"><button class="tb" id="undo">Undo</button><button class="tb" id="clear">Clear</button><button class="tb" id="hint">Hint</button><button class="big" id="cast">Cast!</button></div>
   </div>
   <div class="res" id="res" hidden>
     <div class="top"><canvas id="seen" width="32" height="32" aria-label="Your drawing as the spellbook sees it"></canvas><div><div class="stars" id="stars"></div><h2 id="rt"></h2><p id="rs">What the spellbook saw</p></div></div>
     <div class="rows" id="rows"></div>
     <p class="tip" id="tip"></p>
-    <p class="found" id="found"></p>
+    <button class="linkb gold" id="newp" hidden></button><p class="found"><span id="found"></span> <button class="linkb" id="fix2">That's not what I drew</button></p>
     <div class="tools"><button class="tb side" id="side">Skip</button><button class="big" id="again">Try again</button></div>
   </div>
 </div></section>
@@ -90,8 +107,12 @@ button.chip{min-height:44px;margin-top:-3px}
 <script src="js/recog.js"></script>
 <script src="js/art.js"></script>
 <script src="js/foes.js"></script>
+<script src="js/foes2.js"></script>
 <script src="js/worlds.js"></script>
+<script src="js/worlds2.js"></script>
 <script src="js/levels.js"></script>
+<script>const pick = a => a[Math.random() * a.length | 0];</script>
+<script src="js/levels2.js"></script>
 <script src="js/game.js"></script>
 </body>
 </html>

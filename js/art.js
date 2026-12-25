@@ -246,14 +246,14 @@ function drawKnight(g, t, p) { // p: fear, soot, cheer, crouch
 }
 
 /* ================= the bad wizard ================= */
-function drawWizard(g, t, p) { // p: cast 0..1, cheer, oops ; returns the tip of the wand
+function drawWizard(g, t, p) { const [r0, r1, r2] = p.robe || ['#6a45c4', '#4f2f9c', '#7f58dc']; // p: cast 0..1, cheer, oops ; returns the tip of the wand
   const b = Math.sin(t * 2.2), hop = p.cheer * Math.abs(Math.sin(t * 8 + 1)) * 9; g.save(); g.translate(0, -hop);
   g.fillStyle = '#5a3a20'; ell(g, -11, -2, 9, 4); ell(g, 8, -2, 9, 4); g.fillStyle = '#ff7fb5'; g.fillRect(-12, -11, 7, 8); g.fillStyle = '#5fe0a0'; g.fillRect(6, -11, 7, 8); // odd socks
-  g.fillStyle = '#6a45c4'; g.beginPath(); g.moveTo(-11, -52); g.bezierCurveTo(-18, -34, -24, -18, -25, -9); g.quadraticCurveTo(-12, -4, 0, -8); g.quadraticCurveTo(12, -4, 25, -9); g.bezierCurveTo(23, -24, 17, -40, 11, -52); g.fill(); g.fillStyle = '#4f2f9c'; g.beginPath(); g.moveTo(5, -52); g.bezierCurveTo(8, -34, 8, -20, 6, -7); g.quadraticCurveTo(16, -5, 25, -9); g.bezierCurveTo(23, -24, 17, -40, 11, -52); g.fill();
+  g.fillStyle = r0; g.beginPath(); g.moveTo(-11, -52); g.bezierCurveTo(-18, -34, -24, -18, -25, -9); g.quadraticCurveTo(-12, -4, 0, -8); g.quadraticCurveTo(12, -4, 25, -9); g.bezierCurveTo(23, -24, 17, -40, 11, -52); g.fill(); g.fillStyle = r1; g.beginPath(); g.moveTo(5, -52); g.bezierCurveTo(8, -34, 8, -20, 6, -7); g.quadraticCurveTo(16, -5, 25, -9); g.bezierCurveTo(23, -24, 17, -40, 11, -52); g.fill();
   g.fillStyle = '#ffc83d'; for (const [x, y, r] of [[-15, -17, 3.6], [-4, -14, 2.6], [15, -20, 3.4], [10, -34, 2.4]]) { g.beginPath(); for (let i = 0; i < 10; i++) { const a = i * Math.PI / 5 - 1.57, q = i % 2 ? r * .45 : r; g.lineTo(x + q * Math.cos(a), y + q * Math.sin(a)); } g.fill(); }
   g.fillStyle = '#ffc83d'; rr(g, -15, -34, 28, 4, 2);
   // spellbook under the far arm
-  g.save(); g.translate(17, -36); g.rotate(.3); g.fillStyle = '#8a2f1c'; rr(g, -7, -9, 15, 20, 2); g.fillStyle = '#f6e3b8'; g.fillRect(-5, -7, 12, 16); g.fillStyle = '#b8442c'; rr(g, -8, -9, 13, 20, 2); g.fillStyle = '#ffc83d'; circle(g, -2, 1, 3); g.restore(); g.fillStyle = '#7f58dc'; g.save(); g.translate(12, -48); g.rotate(-.35); rr(g, -5, -2, 11, 20, 5); g.restore();
+  g.save(); g.translate(17, -36); g.rotate(.3); g.fillStyle = '#8a2f1c'; rr(g, -7, -9, 15, 20, 2); g.fillStyle = '#f6e3b8'; g.fillRect(-5, -7, 12, 16); g.fillStyle = '#b8442c'; rr(g, -8, -9, 13, 20, 2); g.fillStyle = '#ffc83d'; circle(g, -2, 1, 3); g.restore(); g.fillStyle = r2; g.save(); g.translate(12, -48); g.rotate(-.35); rr(g, -5, -2, 11, 20, 5); g.restore();
   // head
   g.save(); g.translate(0, -56 + b * .7); g.rotate(-p.cast * .08);
   g.fillStyle = '#ffd0a8'; ell(g, 0, -8, 14, 14); g.fillStyle = '#f0b48a'; ell(g, 13, -8, 3.4, 4.4);
@@ -263,11 +263,13 @@ function drawWizard(g, t, p) { // p: cast 0..1, cheer, oops ; returns the tip of
   for (const [x, r] of [[-11, 4], [1, 4.8]]) { g.fillStyle = '#fff'; circle(g, x, -13, r); g.fillStyle = '#2a1840'; circle(g, x - 1.4, -13 + (p.oops ? 0 : .4), p.oops ? 1.3 : 2); } g.strokeStyle = '#ffc83d'; g.lineWidth = 1.3; for (const [x, r] of [[-11, 4.6], [1, 5.4]]) { g.beginPath(); g.arc(x, -13, r, 0, 7); g.stroke(); } line(g, 6, -14, 13, -12);
   g.fillStyle = '#f3f0ff'; const e = p.oops * 4; g.save(); g.translate(-11, -20 - e); g.rotate(.2); rr(g, -5, -1.6, 9, 3.4, 1.6); g.restore(); g.save(); g.translate(2, -21 - e); g.rotate(-.25); rr(g, -5, -1.8, 11, 3.6, 1.8); g.restore();
   // hat: patched, singed, not quite straight
-  g.fillStyle = '#4f2f9c'; ell(g, 0, -22, 25, 6, -.08); g.fillStyle = '#7f58dc'; g.beginPath(); g.moveTo(-15, -23); g.bezierCurveTo(-11, -40, -6, -52, 6, -62); g.bezierCurveTo(16, -68, 26, -62, 31 + b * 1.5, -50); g.bezierCurveTo(24, -54, 18, -52, 15, -47); g.bezierCurveTo(12, -40, 15, -32, 16, -24); g.quadraticCurveTo(0, -19, -15, -23); g.fill(); g.fillStyle = '#6a45c4'; g.beginPath(); g.moveTo(6, -62); g.bezierCurveTo(16, -68, 26, -62, 31 + b * 1.5, -50); g.bezierCurveTo(24, -54, 18, -52, 15, -47); g.bezierCurveTo(12, -40, 15, -32, 16, -24); g.lineTo(9, -22); g.bezierCurveTo(4, -36, 6, -50, 6, -62); g.fill();
+  if (p.hat && p.hat !== 'classic') HATS[p.hat](g, t); else {
+  g.fillStyle = r1; ell(g, 0, -22, 25, 6, -.08); g.fillStyle = r2; g.beginPath(); g.moveTo(-15, -23); g.bezierCurveTo(-11, -40, -6, -52, 6, -62); g.bezierCurveTo(16, -68, 26, -62, 31 + b * 1.5, -50); g.bezierCurveTo(24, -54, 18, -52, 15, -47); g.bezierCurveTo(12, -40, 15, -32, 16, -24); g.quadraticCurveTo(0, -19, -15, -23); g.fill(); g.fillStyle = r0; g.beginPath(); g.moveTo(6, -62); g.bezierCurveTo(16, -68, 26, -62, 31 + b * 1.5, -50); g.bezierCurveTo(24, -54, 18, -52, 15, -47); g.bezierCurveTo(12, -40, 15, -32, 16, -24); g.lineTo(9, -22); g.bezierCurveTo(4, -36, 6, -50, 6, -62); g.fill();
   g.fillStyle = '#ffc83d'; g.beginPath(); g.moveTo(-15.4, -24); g.lineTo(-13.6, -30); g.quadraticCurveTo(0, -26, 15, -30); g.lineTo(16, -24); g.quadraticCurveTo(0, -19, -15.4, -24); g.fill(); g.fillStyle = '#ff7fb5'; g.save(); g.translate(-3, -39); g.rotate(-.3); rr(g, -4, -4, 8, 8, 1); g.strokeStyle = '#fff'; g.lineWidth = .9; line(g, -5, 0, -2, 0); line(g, 2, 0, 5, 0); line(g, 0, -5, 0, -2); g.restore(); g.fillStyle = '#ffc83d'; circle(g, 32 + b * 1.5, -47, 3.6);
+  }
   g.restore();
   // wand arm
-  const a = mixN(1.05 + b * .05, 1.95, p.cast) + p.cheer * .9; g.save(); g.translate(-10, -48); g.rotate(a); g.fillStyle = '#7f58dc'; g.beginPath(); g.moveTo(-5, -4); g.lineTo(5, -4); g.lineTo(8, 17); g.lineTo(-8, 17); g.fill(); g.fillStyle = '#ffd0a8'; circle(g, 0, 19, 4.6); g.strokeStyle = '#6a3f1c'; g.lineCap = 'round'; g.lineWidth = 3; line(g, 0, 16, 1, 27, -1, 33, 1, 41); g.fillStyle = '#fff3b0'; circle(g, 1, 42, 3); g.restore();
+  const a = mixN(1.05 + b * .05, 1.95, p.cast) + p.cheer * .9; g.save(); g.translate(-10, -48); g.rotate(a); g.fillStyle = r2; g.beginPath(); g.moveTo(-5, -4); g.lineTo(5, -4); g.lineTo(8, 17); g.lineTo(-8, 17); g.fill(); g.fillStyle = '#ffd0a8'; circle(g, 0, 19, 4.6); g.strokeStyle = '#6a3f1c'; g.lineCap = 'round'; g.lineWidth = 3; line(g, 0, 16, 1, 27, -1, 33, 1, 41); g.fillStyle = '#fff3b0'; circle(g, 1, 42, 3); g.restore();
   g.restore(); const s = Math.sin(a), c = Math.cos(a); return { x: -10 + c - 42 * s, y: -48 + s + 42 * c - hop };
 }
 

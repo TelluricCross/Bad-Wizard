@@ -40,18 +40,24 @@ const Brain = typeof NET === 'undefined' ? null : (() => {
   const dense = (x, W, B) => { const n = B.length, o = Float32Array.from(B); for (let i = 0; i < x.length; i++) if (x[i]) for (let j = 0; j < n; j++) o[j] += x[i] * W[i * n + j]; return o; };
   return im => {
     let x = conv(im, 32, 1, w.a, w.ab, 5, w.ab.length, 2); x = conv(x, 16, w.ab.length, w.b, w.bb, 3, w.bb.length, 1); x = conv(x, 8, w.bb.length, w.c, w.cb, 3, w.cb.length, 1);
-    x = dense(x, w.d, w.db).map(v => Math.max(0, v)); x = dense(x, w.e, w.eb);
+    x = dense(x, w.d, w.db).map(v => Math.max(0, v)); Look.feel = x; x = dense(x, w.e, w.eb);
     const m = Math.max(...x), e = Array.from(x, v => Math.exp(v - m)), t = e.reduce((a, b) => a + b);
     return e.map((v, i) => ({ name: NET.names[i], p: v / t })).sort((a, b) => b.p - a.p);
   };
 })();
 
 /* ---------- look at the drawing a few different ways before deciding ---------- */
+const unit = v => { const n = Math.hypot(...v) || 1; return Array.from(v, x => x / n); };
 const Look = strokes => {
   const views = [[0, 1, 1.05], [.13, 1, 1.05], [-.13, 1, 1.05], [0, 1.14, 1.3], [0, .88, .85]], sum = {};
   for (const [a, sx, r] of views) { const c = Math.cos(a), d = Math.sin(a); for (const q of Brain(raster(strokes.map(s => s.map(([x, y]) => [(x * c - y * d) * sx, x * d + y * c])), r))) sum[q.name] = (sum[q.name] || 0) + q.p / views.length; }
+  // what this player has taught it: if a drawing feels like one they corrected before, lean hard towards that answer
+  Brain(raster(strokes)); const me = Look.sense = unit(Look.feel); let best = null, near = 0; for (const m of Look.taught) { let d = 0; for (let i = 0; i < me.length; i++) d += me[i] * m.v[i]; d /= 100; if (d > near) { near = d; best = m.n; } }
+  const w = best ? Math.max(0, Math.min(1, (near - .84) / .1)) * .88 : 0; if (w) { for (const k in sum) sum[k] *= 1 - w; sum[best] = (sum[best] || 0) + w; }
   return Object.entries(sum).map(([name, p]) => ({ name, p })).sort((a, b) => b.p - a.p);
 };
+
+Look.taught = []; // [{ n: name, v: 100 x unit feature vector }]
 
 /* ---------- how well is the shield drawn? closed outline, good shape, even sides ---------- */
 const Form = (() => {

@@ -1,13 +1,22 @@
-// The game: drawing pad, casting, dragon fire and what happens to the knight.
+// The game: menus, drawing pad, casting, chains of spells, and what happens to everybody.
 {
 const $ = id => document.getElementById(id), calm = matchMedia('(prefers-reduced-motion:reduce)').matches, clamp = (v, a, b) => Math.max(a, Math.min(b, v)), rnd = (a, b) => a + Math.random() * (b - a);
-const pick = a => a[Math.random() * a.length | 0], cap = s => s[0].toUpperCase() + s.slice(1), LABEL = n => cap(NAMES[n]);
-let strokes = [], undoList = [], cur = null, hint = 0, mode = 'draw', T = 0, C = null, result = null, sound = true, L = LEVELS[0], tries = 0, lastSpell = '', idle = 0;
-const save = { stars: {}, found: [], at: 1 };
-try { save.found = JSON.parse(localStorage.getItem('badwizard.found') || '[]'); Object.assign(save, JSON.parse(localStorage.getItem('badwizard.v2') || '{}')); } catch (e) {}
-save.found = save.found.filter(n => SPELLS[n]);
+const cap = s => s[0].toUpperCase() + s.slice(1), LABEL = n => cap(NAMES[n]), ALL = Object.keys(NAMES);
+let strokes = [], undoList = [], cur = null, hint = 0, mode = 'draw', view = 'menu', T = 0, C = null, sound = true, L = LEVELS[0], tries = 0, lastSpell = '', idle = -1;
+let step = 0, hearts = 3, kept = [], powers = [], left = 0, outline = false, back = 0, rush = null, pops = [], lastCast = null, inkOut = false;
+/* ================= what is remembered ================= */
+const save = { stars: {}, found: [], at: 1, wear: { hat: 'auto', robe: 'purple', ink: 'gold', pet: '', voice: 'classic' }, seen: 0, streak: 0, best: 0, rush: 0, taught: [], met: [], test: false, mig: 0 };
+try { save.found = JSON.parse(localStorage.getItem('badwizard.found') || '[]'); const o = JSON.parse(localStorage.getItem('badwizard.v2') || '{}'); Object.assign(save, o, { wear: { ...save.wear, ...(o.wear || {}) } }); } catch (e) {}
+if (!save.mig) { if (save.stars[51]) { save.stars[301] = save.stars[51]; delete save.stars[51]; } if (save.at === 51) save.at = 50; save.mig = 1; } // The Good Wizard used to be level 51
+save.found = save.found.filter(n => SPELLS[n]); Look.taught = save.taught;
 const store = () => { try { localStorage.setItem('badwizard.v2', JSON.stringify(save)); } catch (e) {} };
-const say = s => { $('sayT').textContent = s; };
+const total = () => Object.values(save.stars).reduce((a, b) => a + b, 0), has = id => { const p = PRIZES.find(q => q.id === id); return !p || save.test || total() >= p.at; };
+const need = () => (rush ? [rush.target] : L.steps[step] || L.steps[0]), voice = s => VOICES[has(save.wear.voice) ? save.wear.voice : 'classic'](s);
+const say = (s, then) => { $('sayT').textContent = voice(s); back = then ? T + clamp(s.length / 17, 2.6, 6.5) : 0; say.then = then; };
+$('say').onclick = () => { if (back) { back = 0; $('sayT').textContent = say.then; } };
+const areaOpen = a => save.test || total() >= AREAS[a].need || LEVELS.some(l => l.area === a && save.stars[l.id]);
+const reach = a => LEVELS.reduce((m, l) => (l.area === a && save.stars[l.id] ? Math.max(m, l.i) : m), -1), levelOpen = l => !!l && areaOpen(l.area) && (save.test || !!save.stars[l.id] || l.i <= reach(l.area) + 3);
+const show1 = v => { view = v; for (const k of ['menu', 'map', 'prizes', 'teach', 'draw', 'res']) $(k).hidden = k !== v; $('say').hidden = ['map', 'prizes'].includes(v); document.body.classList.toggle('home', v === 'menu'); $('lvName').textContent = v === 'menu' ? 'Draw it. Hope for the best.' : rush ? 'Spell Rush' : (L.id < 301 ? L.id + '. ' : '') + L.t; if (v === 'draw') sizePad(); };
 
 /* ================= sound ================= */
 let ac, noiseBuf;
@@ -17,78 +26,138 @@ const roar = (len, vol, f0, f1) => { if (!sound || !ac) return; const s = ac.cre
 
 /* ================= drawing pad ================= strokes are kept as fractions of the pad's short side, from its middle */
 const pc = $('pad'), pg = pc.getContext('2d'); let pw = 1, ph = 1, pm = 1, pd = 1;
-const toPad = ([x, y]) => [pw / 2 + x * pm, ph / 2 + y * pm];
+const mod = k => !rush && L.mods.includes(k), tilt = () => (mod('sway') && !calm ? Math.sin(T * 1.1) * .3 : 0), toPad = ([x, y]) => [pw / 2 + x * pm, ph / 2 + y * pm], lenOf = ss => ss.reduce((a, s) => a + s.reduce((b, p, i) => (i ? b + Math.hypot(p[0] - s[i - 1][0], p[1] - s[i - 1][1]) : 0), 0), 0);
+const inkMax = () => Math.max(1.7, lenOf(TIDY[need()[0]][0]) * .36 * 1.9);
 function inkPath(g, s, map) { const p = s.map(map); g.beginPath(); g.moveTo(...p[0]); if (p.length < 3) g.lineTo(p[p.length - 1][0] + .1, p[p.length - 1][1]); else { for (let i = 1; i < p.length - 1; i++) g.quadraticCurveTo(p[i][0], p[i][1], (p[i][0] + p[i + 1][0]) / 2, (p[i][1] + p[i + 1][1]) / 2); g.lineTo(...p[p.length - 1]); } g.stroke(); }
 function drawPad() {
-  pg.setTransform(pd, 0, 0, pd, 0, 0); pg.clearRect(0, 0, pw, ph); pg.lineCap = pg.lineJoin = 'round';
-  const cx = pw / 2, cy = ph / 2, R = pm * .45; pg.strokeStyle = 'rgba(150,215,250,.17)'; pg.lineWidth = 2; for (const r of [R, R * .9]) { pg.beginPath(); pg.arc(cx, cy, r, 0, 7); pg.stroke(); }
+  pg.setTransform(pd, 0, 0, pd, 0, 0); pg.clearRect(0, 0, pw, ph); pg.lineCap = pg.lineJoin = 'round'; const cx = pw / 2, cy = ph / 2, R = pm * .45;
+  pg.save(); pg.translate(cx, cy); pg.rotate(tilt()); pg.translate(-cx, -cy);
+  pg.strokeStyle = 'rgba(150,215,250,.17)'; pg.lineWidth = 2; for (const r of [R, R * .9]) { pg.beginPath(); pg.arc(cx, cy, r, 0, 7); pg.stroke(); }
   for (let i = 0; i < 24; i++) { const a = i * Math.PI / 12; pg.beginPath(); pg.moveTo(cx + Math.cos(a) * R * .92, cy + Math.sin(a) * R * .92); pg.lineTo(cx + Math.cos(a) * R * (i % 6 ? .96 : 1.05), cy + Math.sin(a) * R * (i % 6 ? .96 : 1.05)); pg.stroke(); }
-  if (hint > 1) { pg.save(); pg.translate(cx, cy); pg.scale(R * .74, R * .74); pg.lineWidth = 3 / (R * .74); pg.setLineDash([.09, .1]); pg.strokeStyle = 'rgba(255,214,110,.75)'; for (const q of TIDY[L.ok[0]][0]) { pg.beginPath(); q.forEach(p => pg.lineTo(...p)); pg.stroke(); } pg.restore(); }
+  if (hint > 1) { pg.save(); pg.translate(cx, cy); pg.scale(R * .74, R * .74); pg.lineWidth = 3 / (R * .74); pg.setLineDash([.09, .1]); pg.strokeStyle = 'rgba(255,214,110,.75)'; for (const q of TIDY[need()[0]][0]) { pg.beginPath(); q.forEach(p => pg.lineTo(...p)); pg.stroke(); } pg.restore(); }
   if (!strokes.length && mode === 'draw') { pg.fillStyle = 'rgba(214,236,248,.8)'; pg.font = '800 16px Nunito, sans-serif'; pg.textAlign = 'center'; pg.fillText(hint > 1 ? 'Trace it, or draw your own' : 'Draw your spell here', cx, hint > 1 ? ph - 12 : cy + 6); }
-  for (const [w, c] of [[17, 'rgba(255,190,60,.16)'], [10, 'rgba(255,200,80,.38)'], [5, '#fff3c4']]) { pg.lineWidth = w; pg.strokeStyle = c; for (const s of strokes) inkPath(pg, s, toPad); }
+  const k = has(save.wear.ink) && INKS[save.wear.ink], c = k ? k(T) : ['rgba(255,190,60,.16)', 'rgba(255,200,80,.38)', '#fff3c4'];
+  [17, 10, 5].forEach((w, i) => { pg.lineWidth = w; pg.strokeStyle = c[i]; for (const s of strokes) { pg.globalAlpha = mod('fade') && !(cur && cur.s === s) ? clamp(1 - (T - (s.t || T) - .7) / 1.2, 0, 1) : 1; if (pg.globalAlpha > .01) inkPath(pg, s, toPad); } }); pg.globalAlpha = 1; pg.restore();
 }
-const buttons = () => { $('undo').disabled = !strokes.length && !undoList.length; $('clear').disabled = !strokes.length; $('cast').disabled = !strokes.length; };
-const at = e => { const r = pc.getBoundingClientRect(); return [(clamp(e.clientX - r.left, 0, pw) - pw / 2) / pm, (clamp(e.clientY - r.top, 0, ph) - ph / 2) / pm]; };
-pc.addEventListener('pointerdown', e => { if (mode !== 'draw' || cur || e.button) return; e.preventDefault(); try { pc.setPointerCapture(e.pointerId); } catch (x) {} undoList = []; idle = -1; cur = { id: e.pointerId, s: [at(e)] }; strokes.push(cur.s); drawPad(); buttons(); });
-pc.addEventListener('pointermove', e => { if (!cur || e.pointerId !== cur.id) return; for (const q of (e.getCoalescedEvents && e.getCoalescedEvents().length ? e.getCoalescedEvents() : [e])) { const p = at(q), l = cur.s[cur.s.length - 1]; if (Math.hypot(p[0] - l[0], p[1] - l[1]) * pm > 1.6) cur.s.push(p); } drawPad(); });
+const buttons = () => { const d = mode !== 'draw'; $('undo').disabled = d || (!strokes.length && !undoList.length); $('clear').disabled = d || !strokes.length; $('cast').disabled = d || !strokes.length; $('hint').disabled = d || hint > 1 || !!rush; $('hint').hidden = !!rush; };
+const at = e => { const r = pc.getBoundingClientRect(), x = clamp(e.clientX - r.left, 0, pw) - pw / 2, y = clamp(e.clientY - r.top, 0, ph) - ph / 2, a = -tilt(), c = Math.cos(a), s = Math.sin(a); return [(mod('mirror') ? -1 : 1) * (x * c - y * s) / pm, (x * s + y * c) / pm]; };
+const full = () => mod('ink') && lenOf(strokes) >= inkMax();
+pc.addEventListener('pointerdown', e => { if (mode !== 'draw' || view !== 'draw' || cur || e.button) return; e.preventDefault(); if (full()) { say('Out of ink! Cast it, or press Clear and start again.', L.say); return; } try { pc.setPointerCapture(e.pointerId); } catch (x) {} undoList = []; idle = -1; $('fix1').hidden = true; cur = { id: e.pointerId, s: [at(e)] }; cur.s.t = T; strokes.push(cur.s); drawPad(); buttons(); });
+pc.addEventListener('pointermove', e => { if (!cur || e.pointerId !== cur.id) return; for (const q of (e.getCoalescedEvents && e.getCoalescedEvents().length ? e.getCoalescedEvents() : [e])) { const p = at(q), l = cur.s[cur.s.length - 1]; if (Math.hypot(p[0] - l[0], p[1] - l[1]) * pm > 1.6) cur.s.push(p); } cur.s.t = T; if (full()) { cur = null; say('And that is all the ink. Hope it was enough.', L.say); } drawPad(); if (mod('ink')) strip(); });
 for (const n of ['pointerup', 'pointercancel']) pc.addEventListener(n, e => { if (cur && e.pointerId === cur.id) { cur = null; keep(); } });
-$('undo').onclick = () => { if (undoList.length) { strokes = undoList; undoList = []; } else strokes.pop(); drawPad(); buttons(); keep(); };
-$('clear').onclick = () => { undoList = strokes; strokes = []; drawPad(); buttons(); keep(); };
-$('hint').onclick = () => { idle = -1; hint++; if (hint === 1) { say(pick(TALK.hint) + L.hint); $('hint').textContent = 'Show me'; } else { hint = 2; say(pick(TALK.outline)); $('hint').disabled = true; } drawPad(); };
+$('undo').onclick = () => { if (undoList.length) { strokes = undoList; undoList = []; } else strokes.pop(); drawPad(); buttons(); strip(); keep(); };
+$('clear').onclick = () => { undoList = strokes; strokes = []; drawPad(); buttons(); strip(); keep(); };
+$('hint').onclick = () => { idle = -1; hint++; if (hint === 1) { say(pick(TALK.hint) + (L.chain || !L.hint ? RIDDLE[need()[0]] : L.hint), L.say); $('hint').textContent = 'Show me'; } else { hint = 2; outline = true; say(pick(TALK.outline) + (L.chain ? ' (Two stars at most now.)' : ''), L.say); } drawPad(); buttons(); };
 $('snd').onclick = () => { sound = !sound; $('snd').textContent = sound ? 'Sound on' : 'Sound off'; $('snd').setAttribute('aria-pressed', sound); if (ac) sound ? ac.resume() : ac.suspend(); };
+
+/* ---------- the strip over the pad: steps, clock or ink, hearts ---------- */
+const icon = (n, px = 64) => { const c = document.createElement('canvas'); c.width = c.height = px; const g = c.getContext('2d'); g.translate(px / 2, px / 2); g.scale(px * .4, px * .4); SPELLS[n](g, .3); c.setAttribute('aria-label', NAMES[n]); return c; };
+function strip() {
+  const on = L.chain || rush; $('strip').hidden = !on; if (!on) { $('modt').textContent = ''; return; }
+  const s = $('slots'), key = rush ? 'r' + rush.target : L.id + ':' + kept.length + ':' + step; if (s.dataset.k !== key) { s.dataset.k = key; s.innerHTML = ''; if (rush) s.append(icon(rush.target)); else L.steps.forEach((q, i) => { if (powers[i]) s.append(icon(powers[i].n)); else { const b = document.createElement('b'); b.textContent = i === step ? '?' : '·'; if (i === step) b.className = 'now'; s.append(b); } }); }
+  $('hearts').innerHTML = rush ? `<b>${rush.score}</b>` : '♥'.repeat(hearts) + '<i>' + '♥'.repeat(3 - hearts) + '</i>'; $('hearts').setAttribute('aria-label', rush ? rush.score + ' points' : hearts + ' hearts left');
+  $('modt').textContent = rush ? '' : L.mods.map(k => MODS[k][0]).join(' · '); bar();
+}
+function bar() { const b = $('tbar'), clock = rush || mod('clock'), ink = !rush && mod('ink') && !clock, v = rush ? rush.left / 40 : clock ? left / L.time : ink ? 1 - lenOf(strokes) / inkMax() : 1; b.parentElement.style.visibility = clock || ink ? '' : 'hidden'; b.style.width = clamp(v * 100, 0, 100) + '%'; b.className = v < .3 ? 'low' : ''; }
 
 /* ================= casting ================= */
 function judge(strokes) {
-  const im = raster(strokes), all = Look(strokes), lean = q => q.p * (L.ok.includes(q.name) ? 1.6 : 1); // a close call leans towards a spell that would help
-  const order = [...all].sort((a, b) => lean(b) - lean(a)), top = order[0], conf = clamp((top.p - .22) / .6, 0, 1), r = { im, all: order, name: top.name, p: top.p, right: L.ok.includes(top.name), stars: 0 };
+  const im = raster(strokes), all = Look(strokes), want = need(), lean = q => q.p * (want.includes(q.name) ? 1.6 : SILLY.includes(q.name) ? .85 : 1); // a close call leans towards a spell that would help
+  const order = [...all].sort((a, b) => lean(b) - lean(a)), top = order[0], conf = clamp((top.p - .22) / .6, 0, 1), r = { im, all: order, name: top.name, p: top.p, right: want.includes(top.name), stars: 0 };
   if (r.name === 'shield') { r.form = Form(strokes); r.power = .25 * conf + .25 * r.form.closed + .28 * r.form.shape + .22 * r.form.even; } else { r.neat = Neat(strokes, r.name); r.power = .4 * conf + .6 * r.neat; }
-  r.power = Math.round(100 * r.power); if (r.right) r.stars = r.power >= 78 ? 3 : r.power >= 52 ? 2 : r.power >= 24 ? 1 : 0; return r;
+  r.power = Math.round(100 * r.power); if (r.right) r.stars = r.power >= 78 ? 3 : r.power >= 52 ? 2 : r.power >= (L.chain ? 12 : 24) ? 1 : 0; r.fussy = mod('picky') && r.stars === 1; return r;
 }
-const FRONT = { shield: 1 }, SOLID = { sword: 1, key: 1, ladder: 1, fish: 1, flower: 1, boat: 1, hammer: 1, umbrella: 1 };
-$('cast').onclick = () => { if (mode === 'draw' && strokes.length) { audio(); cur = null; cast(judge(strokes)); } };
+const SOLID = { sword: 1, key: 1, ladder: 1, fish: 1, flower: 1, boat: 1, hammer: 1, umbrella: 1, sandwich: 1, pizza: 1, house: 1, tree: 1, cat: 1, car: 1, mushroom: 1, apple: 1, cup: 1, crown: 1, skull: 1, icecream: 1, bone: 1, arrow: 1, smiley: 1 }, FOOD = ['sandwich', 'pizza', 'apple', 'icecream', 'mushroom', 'cup', 'bone', 'fish'], STAYS = ['sun', 'moon', 'star', 'cloud', 'umbrella', 'bubble', 'ladder', 'boat', 'house', 'tree', 'car', 'cat', 'balloon', 'flower', 'crown', 'shield', 'arrow', 'smiley'];
+$('cast').onclick = () => { if (mode !== 'draw' || !strokes.length) return; audio(); cur = null; const r = judge(strokes); lastCast = { strokes, name: r.name, v: unit(Look.sense) }; if (rush) rushCast(r); else cast(r); };
 function cast(r) {
-  mode = 'cast'; tries++; result = r; say(pick(TALK.casting)); for (const b of ['undo', 'clear', 'hint', 'cast']) $(b).disabled = true;
-  let a = [1e9, 1e9, -1e9, -1e9]; for (const s of strokes) for (const [x, y] of s) a = [Math.min(a[0], x), Math.min(a[1], y), Math.max(a[2], x), Math.max(a[3], y)];
-  const ok = r.stars > 0, guard = ok && L.atk && (r.name === 'shield' || (L.cover && true)), fight = L.atk && (!ok || guard);
-  C = { t: 0, r, ok, guard, fight, cx: (a[0] + a[2]) / 2, cy: (a[1] + a[3]) / 2, k: 1 / Math.max(a[2] - a[0], a[3] - a[1], .05), done: {}, block: guard ? [0, .72, .93, 1][r.stars] : 0, soot: 0, hold: 1, end: fight ? 5.1 : ok ? 4.5 : 3.7 };
-  for (let i = 0; i < 6; i++) tone(520 * 1.19 ** i, i * .07, .35, .07);
-  C.sent = strokes; strokes = []; drawPad();
+  mode = 'cast'; tries++; say(pick(TALK.casting)); let a = [1e9, 1e9, -1e9, -1e9]; for (const s of strokes) for (const [x, y] of s) a = [Math.min(a[0], x), Math.min(a[1], y), Math.max(a[2], x), Math.max(a[3], y)];
+  const n = r.name, ok = r.stars > 0 && !r.fussy, final = step === L.steps.length - 1, blocks = L.chain ? ['shield', 'umbrella', 'bubble'].includes(n) : n === 'shield' || L.cover, guard = !!(ok && L.atk && blocks), messy = r.right && !ok, fight = !!(L.atk && (guard || (!ok && !(messy && L.chain))));
+  C = { t: 0, r, ok, guard, fight, messy, final, mid: L.chain && ok && !final, cover: L.chain ? n !== 'shield' || !!ATK[L.atk].sky : L.cover, win: ok && (final || !L.chain) ? (guard ? (L.chain ? L.win || 'happy' : L.win2) : L.win) : '', cx: (a[0] + a[2]) / 2, cy: (a[1] + a[3]) / 2, k: 1 / Math.max(a[2] - a[0], a[3] - a[1], .05), done: {}, block: guard ? [0, .72, .93, 1][r.stars] : 0, soot: 0, hold: 1, end: fight ? (L.chain && !(ok && final) ? 4.5 : 5.1) : ok ? (L.chain && !final ? 2.9 : 4.5) : L.chain ? 2.6 : 3.7 };
+  for (let i = 0; i < 6; i++) tone(520 * 1.19 ** i, i * .07, .35, .07); C.sent = strokes; strokes = []; drawPad(); buttons();
 }
+function timeout() { cur = null; strokes = []; mode = 'cast'; lastCast = null; $('fix1').hidden = true; say(pick(TALK.slow)); C = { t: 1.1, slow: true, r: { name: 'none', all: [], p: 0, stars: 0, power: 0, im: new Float32Array(1024) }, ok: false, fight: !!L.atk, win: '', cx: 0, cy: 0, k: 1, done: { pop: 1 }, block: 0, soot: 0, hold: 1, end: 4.6, sent: [] }; drawPad(); buttons(); }
 const once = (k, f) => { if (!C.done[k]) { C.done[k] = 1; f(); } };
+const fill = (s, n, all, k) => { const a = AN(n), o = (all || []).find(q => q.name !== n), b = o ? AN(o.name) : a; return s.replace(/\{a\}/g, a).replace(/\{A\}/g, cap(a)).replace(/\{b\}/g, b).replace(/\{n\}/g, NAMES[n]).replace(/\{k\}/g, k); };
 function chatter(r) { // what the spellbook says about your handwriting
-  const a = AN(r.name), b = AN(r.all.find(q => q.name !== r.name).name), f = s => s.replace(/\{a\}/g, a).replace(/\{A\}/g, cap(a)).replace(/\{b\}/g, b).replace(/\{n\}/g, NAMES[r.name]).replace(/\{k\}/g, tries);
-  if (!C.ok && tries >= 4 && Math.random() < .6) return f(pick(TALK.many)); if (r.name === lastSpell && !C.ok && Math.random() < .7) return f(pick(TALK.again)); return f(pick(r.p > .8 ? TALK.sure : r.p > .42 ? TALK.maybe : TALK.wild));
+  const f = s => fill(s, r.name, r.all, tries); if (!r.right && tries >= 5 && Math.random() < .4) return f(pick(TALK.many)); if (r.name === lastSpell && !r.right && Math.random() < .7) return f(pick(TALK.again));
+  return f(pick(r.p > .8 ? (SILLY.includes(r.name) && Math.random() < .7 ? TALK.silly : TALK.sure) : r.p > .42 ? TALK.maybe : TALK.wild));
 }
-const starsOf = n => [1, 2, 3].map(i => i <= n ? '<i>★</i>' : '★').join('');
+const discover = n => { if (SPELLS[n] && !save.found.includes(n)) save.found.push(n); };
+function settle() { // a spell has finished: what next?
+  const r = C.r; if (!C.slow) discover(r.name); if (!L.chain || (C.ok && C.final)) { if (C.ok) powers[step] = { n: r.name, p: r.power }; return show(); }
+  if (C.ok) { powers[step] = { n: r.name, p: r.power }; if (STAYS.includes(r.name)) { kept = kept.filter(q => q.n !== r.name); kept.push({ n: r.name, at: place(r.name) }); } step++; hint = 0; $('hint').textContent = 'Hint'; lastSpell = ''; tone(660, 0, .2, .1); tone(880, .1, .3, .1); return again(pick(TALK.step)); }
+  if (C.messy) return again(pick(TALK.messy)); hearts--; lastSpell = r.name; const line = C.slow ? pick(TALK.slow) : (Math.random() < .55 ? chatter(r) + ' ' + pick(TALK.ouch) : pick(WRONG[r.name])[1]); if (hearts <= 0) return show(); again(line); $('fix1').hidden = !!C?.slow || !lastCast;
+}
+function again(line) { C = null; mode = 'draw'; strokes = []; undoList = []; left = L.time + 2; show1('draw'); say(line, L.say); strip(); drawPad(); buttons(); }
+const starsOf = n => [1, 2, 3].map(i => i <= n ? '<i>★</i>' : '★').join(''), row = (l, v) => `<div class="r"><span>${l}</span><div><i style="width:${Math.round(v * 100)}%"></i></div><span>${Math.round(v * 100)}%</span></div>`;
+function picture(im) { const x = $('seen').getContext('2d'), d = x.createImageData(32, 32); for (let i = 0; i < 1024; i++) { const v = im[i]; d.data.set([13 + 242 * v, 44 + 180 * v, 66 + 70 * v, 255], i * 4); } x.putImageData(d, 0, 0); }
 function show() {
-  const r = C.r, n = r.name, won = C.ok; mode = 'done'; say(chatter(r)); lastSpell = n; if (!save.found.includes(n)) save.found.push(n); if (won) save.stars[L.id] = Math.max(save.stars[L.id] || 0, r.stars); store();
-  const x = $('seen').getContext('2d'), d = x.createImageData(32, 32); for (let i = 0; i < 1024; i++) { const v = r.im[i]; d.data.set([13 + 242 * v, 44 + 180 * v, 66 + 70 * v, 255], i * 4); } x.putImageData(d, 0, 0);
-  const row = (l, v) => `<div class="r"><span>${l}</span><div><i style="width:${Math.round(v * 100)}%"></i></div><span>${Math.round(v * 100)}%</span></div>`;
-  let title, tip, rows;
-  if (won) { title = L.won[0]; tip = (L.alt && L.alt[n] || L.won[1]) + ' ' + pick(TALK['won' + r.stars]); } else if (r.right) { [title, tip] = pick(TALK.fizz); } else { [title, tip] = pick(WRONG[n]); tip += ' ' + (Math.random() < .25 ? pick(TALK.lost) : L.fate); }
-  if (r.right) rows = row('Power', r.power / 100) + (r.form ? row('Edges joined', r.form.closed) + row('Good shape', r.form.shape) + row('Even sides', r.form.even) : row('Neatness', r.neat) + row('Readable', clamp(r.p, 0, 1)));
-  else rows = r.all.slice(0, 3).map(q => row(LABEL(q.name), q.p)).join('');
-  $('rt').textContent = title; $('tip').textContent = tip; $('rs').textContent = r.right ? 'How well you drew it' : 'What the spellbook thought it saw'; $('rows').innerHTML = rows; $('stars').innerHTML = starsOf(r.stars); $('stars').setAttribute('aria-label', r.stars + ' of 3 stars');
-  $('found').textContent = `Spells discovered: ${save.found.length} of 20`; $('again').textContent = won ? (L.id < LEVELS.length ? 'Next level' : 'Pick a level') : 'Try again'; $('side').textContent = won ? 'Again' : 'Skip'; $('side').hidden = !won && L.id === LEVELS.length;
-  $('draw').hidden = true; $('res').hidden = false; $('res').scrollTop = 0;
+  const r = C.r, n = r.name, won = C.ok, was = total(); mode = 'done'; let stars = r.stars; if (L.chain && won) { const q = powers.reduce((a, b) => a + b.p, 0) / powers.length - (3 - hearts) * 13; stars = q >= 74 ? 3 : q >= 50 ? 2 : 1; if (outline) stars = Math.min(2, stars); } if (!won) stars = 0;
+  if (won) save.stars[L.id] = Math.max(save.stars[L.id] || 0, stars); save.streak = stars === 3 ? save.streak + 1 : 0; save.best = Math.max(save.best, save.streak); store(); const now = total(), prize = PRIZES.filter(p => p.at > was && p.at <= now).pop(), opened = AREAS.findIndex((a, i) => i && a.need > was && a.need <= now);
+  let title, tip, rows; picture(r.im);
+  if (won) { title = L.won[0]; tip = (L.alt && L.alt[n] || L.won[1]) + ' ' + pick(TALK['won' + stars]); } else if (L.chain) { title = pick(TALK.dead); tip = (WRONG[n] ? pick(WRONG[n])[1] + ' ' : '') + pick(TALK.fate); } else if (r.right) [title, tip] = pick(TALK.fizz); else { [title, tip] = pick(WRONG[n]); tip += ' ' + (Math.random() < .25 ? pick(TALK.lost) : L.fate); }
+  if (L.chain) rows = powers.map(p => row(LABEL(p.n), p.p / 100)).join('') + (won ? '' : r.all.slice(0, 1).map(q => row(LABEL(q.name) + '?', q.p)).join('')); else if (r.right) rows = row('Power', r.power / 100) + (r.form ? row('Edges joined', r.form.closed) + row('Good shape', r.form.shape) + row('Even sides', r.form.even) : row('Neatness', r.neat) + row('Readable', clamp(r.p, 0, 1))); else rows = r.all.slice(0, 3).map(q => row(LABEL(q.name), q.p)).join('');
+  say(C.slow ? pick(TALK.slow) : won && save.streak >= 3 ? fill(pick(TALK.streak), n, r.all, save.streak) : chatter(r)); lastSpell = n; res(title, tip, rows, stars, L.chain ? (won ? `${hearts} of 3 hearts left` : `You got ${step} of ${L.steps.length}`) : r.right ? 'How well you drew it' : 'What the spellbook thought it saw');
+  $('found').textContent = `Spells discovered: ${save.found.length} of ${ALL.length}`; $('fix2').hidden = C.slow || !lastCast; $('newp').hidden = !prize && opened < 1; $('newp').textContent = opened > 0 ? `New area open: ${AREAS[opened].n}!` : prize ? `New prize: ${prize.n}!` : ''; $('newp').onclick = () => (opened > 0 ? openMap(opened) : openPrizes());
+  const nx = next(); if (won && nx) { save.at = nx.id; store(); } $('again').textContent = won ? (nx ? 'Next level' : 'Level map') : 'Try again'; $('again').onclick = () => { if (!won) go(L.id); else if (nx) go(nx.id); else openMap(); }; $('side').hidden = !won && !nx; $('side').textContent = won ? 'Again' : 'Skip'; $('side').onclick = () => go(won ? L.id : nx.id); $('strip').hidden = true;
 }
-function reset() { C = null; mode = 'draw'; parts.length = 0; strokes = []; undoList = []; $('res').hidden = true; $('map').hidden = true; $('draw').hidden = false; $('say').hidden = false; $('hint').disabled = hint > 1; sizePad(); buttons(); }
-function go(id) { L = LEVELS[clamp(id, 1, LEVELS.length) - 1]; save.at = L.id; store(); hint = 0; tries = 0; idle = 0; lastSpell = ''; $('hint').textContent = 'Hint'; $('lvBtn').textContent = 'Level ' + L.id; $('lvName').textContent = L.t; say(L.say); reset(); if (W > 1) { build(); render(); } keep(); }
-const retry = () => { say(L.say); reset(); };
-$('again').onclick = () => { if (!C.ok) retry(); else if (L.id < LEVELS.length) go(L.id + 1); else openMap(); };
-$('side').onclick = () => { if (C.ok) retry(); else go(L.id + 1); };
+const next = () => { const n = byId(L.id + 1); return levelOpen(n) ? n : null; };
+function res(title, tip, rows, stars, sub) { $('rt').textContent = title; $('tip').textContent = voice(tip); $('rs').textContent = sub; $('rows').innerHTML = rows; $('stars').innerHTML = starsOf(stars); $('stars').setAttribute('aria-label', stars + ' of 3 stars'); show1('res'); $('res').scrollTop = 0; }
+function go(id) {
+  const from = L; L = byId(id) || LEVELS[0]; save.at = L.id; rush = null; step = 0; hearts = 3; kept = []; powers = []; hint = 0; tries = from === L ? tries : 0; idle = 0; lastSpell = ''; outline = false; C = null; mode = 'draw'; parts.length = 0; strokes = []; undoList = []; lastCast = null; left = (L.time || 0) + 5; $('hint').textContent = 'Hint'; $('fix1').hidden = true;
+  let first = ''; if (L.area && !save.met.includes('a' + L.area)) { save.met.push('a' + L.area); first = `Welcome to ${AREAS[L.area].n}! ${AREAS[L.area].line}`; } for (const k of L.mods) if (!save.met.includes(k)) { save.met.push(k); first += (first ? ' ' : '') + MODS[k][1]; left += 5; } store();
+  show1('draw'); if (first) say(first, L.say); else say(L.say); strip(); buttons(); if (W > 1) { build(); render(); } keep();
+}
 
-/* ================= level picker ================= */
-function openMap() {
-  if (mode === 'cast') return; const tot = Object.values(save.stars).reduce((a, b) => a + b, 0); $('total').textContent = `★ ${tot} of ${LEVELS.length * 3}`;
-  $('grid').innerHTML = LEVELS.map(l => `<button data-l="${l.id}" class="${save.stars[l.id] ? 'won' : ''}${l === L ? ' on' : ''}"><b>${l.id}</b><span>${l.t}</span><span class="s" aria-label="${save.stars[l.id] || 0} of 3 stars">${starsOf(save.stars[l.id] || 0)}</span></button>`).join('');
-  $('newsB').textContent = `Version ${VERSION}: what's new`; $('news').innerHTML = PATCH_NOTES.map(p => `<h3>${p.v}</h3><ul>${p.notes.map(q => `<li>${q}</li>`).join('')}</ul>`).join('');
-  for (const i of ['draw', 'res', 'say']) $(i).hidden = true; $('map').hidden = false; $('grid').querySelector('.on').scrollIntoView({ block: 'center' });
+/* ================= main menu ================= */
+function home() {
+  if (mode === 'cast') return; rush = null; C = null; mode = 'draw'; strokes = []; const st = total(), done = Object.keys(save.stars).length, fresh = PRIZES.filter(p => p.at <= st).length - save.seen;
+  $('mPlay').innerHTML = `${done ? 'Keep going' : 'Play'}<small>${save.at < 301 ? 'Level ' + save.at + ': ' : ''}${byId(save.at).t}</small>`; $('mMapS').textContent = `${done} of ${LEVELS.length} done · ★ ${st}`; const np = PRIZES.find(p => p.at > st); $('mPrizeS').textContent = fresh > 0 ? `${fresh} new!` : np ? `Next at ★ ${np.at}` : 'You have them all'; $('mPrize').classList.toggle('new', fresh > 0);
+  $('mRushS').textContent = has('rush') ? (save.rush ? `Best: ${save.rush}` : 'Beat the clock') : `Unlocks at ★ ${PRIZES[0].at}`; $('mTeachS').textContent = save.taught.length ? `${save.taught.length} of your drawings` : 'Nothing yet';
+  $('newsB').textContent = `Version ${VERSION}: what's new${save.test ? ' (test mode: all open)' : ''}`; $('news').innerHTML = PATCH_NOTES.map(p => `<h3>${p.v}</h3><ul>${p.notes.map(q => `<li>${q}</li>`).join('')}</ul>`).join(''); show1('menu'); say(pick(HOME_LINES));
 }
-$('lvBtn').onclick = () => { if ($('map').hidden) openMap(); else $('mapX').click(); };
-$('mapX').onclick = () => { $('map').hidden = true; $('say').hidden = false; $(mode === 'done' ? 'res' : 'draw').hidden = false; if (mode === 'draw') sizePad(); };
-$('grid').onclick = e => { const b = e.target.closest('button'); if (b) go(+b.dataset.l); };
-$('newsB').onclick = () => { const n = $('news'); n.hidden = !n.hidden; $('newsB').setAttribute('aria-expanded', !n.hidden); if (!n.hidden) n.scrollIntoView({ block: 'nearest' }); };
+const HOME_LINES = ['Oh, it is you. Good. I was running low on disasters.', 'Welcome back. Nobody has forgiven you yet.', 'Pick something. I have been closed all day and my spine is stiff.', 'Ready when you are. Emotionally, I mean. I am never ready physically.', 'I dreamed you learned to draw a boat. What a dream.', 'Today is the day. I do not know which day. A day.', 'Remember: there are no bad drawings. There are some VERY bad drawings.'];
+$('mPlay').onclick = () => { audio(); go(save.at); }; $('mMap').onclick = () => openMap(); $('mPrize').onclick = () => openPrizes(); $('mRush').onclick = () => { if (has('rush')) startRush(); else say(`Spell Rush opens at ${PRIZES[0].at} stars. You have ${total()}. I believe in you. Mostly.`); }; $('mTeach').onclick = () => openTaught(); $('lvBtn').onclick = home;
+let taps = 0; $('newsB').onclick = () => { const n = $('news'); n.hidden = !n.hidden; $('newsB').setAttribute('aria-expanded', !n.hidden); if (++taps === 7) { taps = 0; save.test = !save.test; store(); home(); say(save.test ? 'Test mode. Every level and prize is open. I saw nothing.' : 'Test mode off. Back to earning it.'); } };
+
+/* ================= the level map ================= */
+let openArea = -1; const pictures = {};
+function areaIcon(i) { if (pictures[i]) return pictures[i]; const c = document.createElement('canvas'), A = AREAS[i]; c.width = 172; c.height = 164; const g = c.getContext('2d'); g.scale(2, 2); g.fillStyle = grad(g, 0, 0, 0, 82, ...A.c); g.fillRect(0, 0, 86, 82); g.translate(40, 78); g.scale(A.icon[1], A.icon[1]); if (A.icon[0] === 'dragon') g.translate(-76, 26); FOES[A.icon[0]](g, .4, { act: 0, wind: 0, win: 0, sleep: false, happy: i === 6 }, {}); return pictures[i] = c; }
+function openMap(a) {
+  if (mode === 'cast') return; openArea = a ?? L.area; const st = total(); $('total').textContent = `★ ${st} of ${LEVELS.length * 3}`; const box = $('areas'); box.innerHTML = '';
+  AREAS.forEach((A, i) => { const ls = LEVELS.filter(l => l.area === i), s = ls.reduce((q, l) => q + (save.stars[l.id] || 0), 0), d = ls.filter(l => save.stars[l.id]).length, ok = areaOpen(i), b = document.createElement('button'); b.className = 'area' + (ok ? '' : ' locked'); b.style.background = `linear-gradient(90deg,${A.c[0]},${A.c[1]})`; const w = document.createElement('div');
+    w.innerHTML = `<h3>${A.n}</h3><p>${ok ? `${d} of ${ls.length} done · ★ ${s} of ${ls.length * 3}` : `Opens at ★ ${A.need}. You have ${st}.`}</p><u><i style="width:${ok ? s / ls.length / 3 * 100 : st / A.need * 100}%"></i></u>`; b.append(areaIcon(i), w); b.setAttribute('aria-expanded', i === openArea); b.onclick = () => { openArea = openArea === i ? -1 : i; openMap(openArea); }; box.append(b);
+    if (i === openArea && ok) { const g = document.createElement('div'); g.className = 'grid'; g.innerHTML = ls.map(l => `<button data-l="${l.id}" class="${l.boss ? 'boss ' : ''}${save.stars[l.id] ? 'won ' : ''}${l === L ? 'on' : ''}" ${levelOpen(l) ? '' : 'disabled'} aria-label="${l.id}, ${l.t}, ${save.stars[l.id] || 0} of 3 stars${levelOpen(l) ? '' : ', locked'}">${l.id}<span class="s">${starsOf(save.stars[l.id] || 0)}</span></button>`).join(''); g.onclick = e => { const q = e.target.closest('button'); if (q && !q.disabled) { audio(); go(+q.dataset.l); } }; box.append(g); } });
+  show1('map'); const on = box.querySelector('.on') || box.querySelectorAll('.area')[Math.max(0, openArea)]; on.scrollIntoView({ block: 'center' });
+}
+$('mapX').onclick = $('prizeX').onclick = home;
+
+/* ================= star prizes ================= */
+const DEFAULT = { hat: 'auto', robe: 'purple', ink: 'gold', pet: '', voice: 'classic' }, PETS = { frog: [.2, 0], duck: [.24, 6], hatchling: [.26, 0], ufo: [.2, 0] };
+function prizePic(p) { const c = document.createElement('canvas'); c.width = c.height = 104; const g = c.getContext('2d'); g.scale(2, 2); if (p.k === 'ink') { const k = INKS[p.id](3.3); g.lineCap = 'round'; [13, 8, 4].forEach((w, i) => { g.lineWidth = w; g.strokeStyle = k[i]; g.beginPath(); g.moveTo(10, 38); g.bezierCurveTo(18, 2, 30, 50, 42, 14); g.stroke(); }); } else if (p.k === 'pet') { const f = p.id === 'dragon' ? 'hatchling' : p.id; g.translate(24, 47); g.scale(.23, .23); FOES[f](g, .4, { act: 0, wind: 0, win: 1, happy: true }, {}); } else if (p.k === 'mode') { g.translate(26, 26); g.scale(19, 19); SPELLS.lightning(g); } else if (p.k === 'voice') { g.fillStyle = '#7f58dc'; rr(g, 9, 8, 34, 38, 4); g.fillStyle = '#ffc83d'; circle(g, 26, 27, 9); g.fillStyle = '#5a2e00'; g.font = '15px "Lilita One"'; g.textAlign = 'center'; g.fillText('?!', 26, 32); } else { g.translate(28, p.k === 'hat' ? 74 : 56); g.scale(p.k === 'hat' ? .76 : .56, p.k === 'hat' ? .76 : .56); if (p.k === 'robe') g.translate(0, 16); drawWizard(g, .4, { cast: 0, cheer: 0, oops: 0, hat: p.k === 'hat' ? p.id : 'classic', robe: p.k === 'robe' ? ROBES[p.id] : null }); } return c; }
+function openPrizes() {
+  const st = total(), box = $('plist'); $('total2').textContent = `★ ${st}`; box.innerHTML = '';
+  PRIZES.forEach((p, i) => { const ok = has(p.id), on = p.k !== 'mode' && save.wear[p.k] === p.id, b = document.createElement('button'), w = document.createElement('div'), e = document.createElement('em'); b.className = 'pz' + (on ? ' on' : ''); b.disabled = !ok; w.innerHTML = `<b>${p.n}</b><span>${p.d}</span>`; e.textContent = !ok ? `★ ${p.at}` : p.k === 'mode' ? 'Play' : on ? 'On' : 'Use'; b.append(prizePic(p), w, e); b.onclick = () => { if (p.k === 'mode') return startRush(); save.wear[p.k] = on ? DEFAULT[p.k] : p.id; store(); const y = $('prizes').scrollTop; openPrizes(); $('prizes').scrollTop = y; tone(880, 0, .2, .1); render(); }; box.append(b); });
+  save.seen = Math.max(save.seen, PRIZES.filter(p => p.at <= st).length); store(); show1('prizes');
+}
+
+/* ================= teaching it ================= */
+function openTeach(from) { // "that's not what I drew"
+  if (!lastCast) return; $('teachT').textContent = 'What was it?'; $('teachP').textContent = `I thought it was ${AN(lastCast.name)}. Tap what you really drew and I will remember how you draw it.`; const g = $('pickg'); g.innerHTML = ''; for (const n of [...ALL].sort((a, b) => NAMES[a].localeCompare(NAMES[b]))) { const b = document.createElement('button'); b.append(icon(n, 80), NAMES[n]); b.onclick = () => { save.taught.unshift({ n, v: lastCast.v.map(x => Math.round(x * 100)), s: lastCast.strokes.map(q => q.filter((_, i) => i % 3 === 0 || i === q.length - 1).map(p => p.map(v => +v.toFixed(2)))) }); save.taught.length = Math.min(save.taught.length, 80); Look.taught = save.taught; store(); lastCast = null; $('fix1').hidden = $('fix2').hidden = true; show1(from); const line = fill(pick(TALK.taught), n); if (from === 'draw') { say(line, L.say); strip(); } else say(line); }; g.append(b); }
+  $('teachX').onclick = () => { show1(from); if (from === 'draw') say(L.say); }; show1('teach'); say('My mistake, apparently. Educate me.');
+}
+$('fix1').onclick = () => openTeach('draw'); $('fix2').onclick = () => openTeach('res');
+function openTaught() {
+  $('teachT').textContent = 'What it has learned'; const t = save.taught; $('teachP').textContent = t.length ? 'These are drawings you corrected. The spellbook checks every new drawing against them. Tap one to forget it.' : "Nothing yet. When the spellbook gets a drawing wrong, tap \"That's not what I drew\" and tell it what it was. It remembers how you draw, on this device.";
+  const g = $('pickg'); g.innerHTML = ''; t.forEach((m, i) => { const b = document.createElement('button'), c = document.createElement('canvas'); c.width = c.height = 80; const x = c.getContext('2d'), P = m.s.flat(), a = P.map(p => p[0]), d = P.map(p => p[1]), k = 66 / Math.max(Math.max(...a) - Math.min(...a), Math.max(...d) - Math.min(...d), .05), cx = (Math.max(...a) + Math.min(...a)) / 2, cy = (Math.max(...d) + Math.min(...d)) / 2; x.strokeStyle = '#fff3c4'; x.lineWidth = 4; x.lineCap = x.lineJoin = 'round'; for (const s of m.s) { x.beginPath(); s.forEach(p => x.lineTo(40 + (p[0] - cx) * k, 40 + (p[1] - cy) * k)); x.stroke(); } b.append(c, NAMES[m.n]); b.onclick = () => { t.splice(i, 1); store(); openTaught(); }; g.append(b); });
+  if (t.length) { const b = document.createElement('button'); b.style.gridColumn = '1/-1'; b.style.minHeight = '48px'; b.textContent = 'Copy my drawings, to help train the next version'; b.onclick = () => navigator.clipboard.writeText(JSON.stringify(t.map(m => ({ n: m.n, s: m.s })))).then(() => { b.textContent = 'Copied. Paste it to whoever makes the game.'; }).catch(() => { b.textContent = 'Could not copy here'; }); g.append(b); } $('teachX').onclick = home; show1('teach');
+}
+
+/* ================= spell rush ================= */
+const rushPick = () => { const p = ALL.filter(n => n !== rush.target && (rush.score > 5 || !SILLY.includes(n))); return pick(p); };
+function startRush() { audio(); rush = { left: 40, score: 0, target: '', wrong: 0 }; rush.target = rushPick(); C = null; kept = []; pops = []; parts.length = 0; strokes = []; undoList = []; hint = 0; mode = 'draw'; lastCast = null; $('fix1').hidden = true; show1('draw'); say(`Go! Draw ${AN(rush.target)}!`); strip(); buttons(); }
+function rushCast(r) { discover(r.name); pops.push({ n: r.name, t: 0, ok: r.right }); strokes = []; undoList = []; if (r.right) { rush.score++; rush.left = Math.min(40, rush.left + Math.max(1.6, 4.6 - rush.score * .11)); rush.target = rushPick(); tone(700 + rush.score * 18, 0, .16, .12, 'triangle', 1400); burst(210, -120, 24, ['255,240,170', '255,255,255', '180,230,255'], 150); say(`${pick(['Yes!', 'Ha!', 'Next!', 'Lovely!', 'Quick!', 'Go go go!'])} Now ${AN(rush.target)}!`); } else { rush.wrong++; rush.left -= 2.5; tone(200, 0, .25, .14, 'square', 90); say(`That's ${AN(r.name)}. I said ${AN(rush.target)}!`); } strip(); drawPad(); buttons(); }
+function rushEnd() { const s = rush.score, best = s > save.rush; save.rush = Math.max(save.rush, s); store(); mode = 'done'; strokes = []; picture(new Float32Array(1024)); say(s > 20 ? 'I need to sit down. I am always sitting down. I need to sit down MORE.' : s > 9 ? 'My pages are smoking. Again?' : 'We will call that a warm-up.'); res(best ? 'New best!' : 'Time!', `${s} spell${s === 1 ? '' : 's'} right, ${rush.wrong} wrong. ${s > 20 ? 'Are you even a bad wizard?' : s > 9 ? 'That is faster than my last three wizards put together.' : 'The spellbook has seen snails with better wrists.'}`, '', s > 20 ? 3 : s > 11 ? 2 : s > 4 ? 1 : 0, `Best ever: ${save.rush}`); $('found').textContent = `Spells discovered: ${save.found.length} of ${ALL.length}`; $('fix2').hidden = $('newp').hidden = true; $('strip').hidden = true; $('again').textContent = 'Rush again'; $('again').onclick = startRush; $('side').hidden = false; $('side').textContent = 'Menu'; $('side').onclick = home; }
 
 /* ================= the scene ================= */
 const sc = $('scene'), sg = sc.getContext('2d'), layer = document.createElement('canvas'), lg = layer.getContext('2d');
@@ -103,7 +172,8 @@ function build() {
   const mk = () => { const c = document.createElement('canvas'); c.width = Math.round(W * D); c.height = Math.round(H * D); const g = c.getContext('2d'); world(g); return [c, g]; };
   let g; [bgSky, g] = mk(); classic ? Scenery.sky(g, X0, X1, TOP) : worldSky(g, Wd, X0, X1, TOP);
   const [f, fg] = mk(), [n, ng] = mk(); if (classic) { Scenery.far(fg, X0, X1); Scenery.near(ng, X0, X1); } else { worldFar(fg, Wd, X0, X1); worldNear(ng, Wd, X0, X1); }
-  [bgLand, g] = mk(); g.setTransform(1, 0, 0, 1, 0, 0); g.drawImage(Light(f, S * D * .6), 0, 0); g.drawImage(Light(n, S * D * .85), 0, 0);
+  const dim = { dusk: 'rgba(255,110,70,.17)', night: 'rgba(16,18,86,.4)' }[L.shade]; if (dim) { g.fillStyle = dim; g.fillRect(X0, TOP, X1 - X0, -TOP); if (L.shade === 'night' && !Wd.dark) for (let i = 0; i < 40; i++) { g.fillStyle = 'rgba(255,255,240,.7)'; circle(g, X0 + hash(i + 7) * (X1 - X0), TOP + hash(i + 70) * (-TOP - 150), .7 + hash(i) * 1.2); } }
+  [bgLand, g] = mk(); g.setTransform(1, 0, 0, 1, 0, 0); g.drawImage(Light(f, S * D * .6), 0, 0); g.drawImage(Light(n, S * D * .85), 0, 0); if (dim) { world(g); g.globalCompositeOperation = 'source-atop'; g.fillStyle = dim; g.fillRect(X0, TOP, X1 - X0, -TOP); }
   // the front leaves are painted small and stretched, which puts them out of focus
   const q = document.createElement('canvas'); q.width = Math.ceil(W / 3); q.height = Math.ceil(H / 3); const h = q.getContext('2d'); h.setTransform(S / 3, 0, 0, S / 3, (W / 2 - 220 * S) / 3, H / 3); Scenery.front(h, X0, X1, Wd.front); bgFront = q;
 }
@@ -118,6 +188,8 @@ const ATK = {
   slime: { glow: ['224,255,150', '140,214,70', '80,160,50'], old: ['160,220,90', '100,180,60', '60,130,50'], hurt: '#6fc03a', lit: '150,230,90' }, sand: { glow: ['255,236,180', '232,190,110', '190,140,74'], old: ['230,196,130', '190,150,90', '150,110,64'], hurt: '#d8b070', lit: '255,210,130' }, web: { glow: ['255,255,255', '232,238,250', '200,210,232'], old: ['240,244,252', '214,222,240', '190,198,220'], hurt: '#eef2fa', lit: '220,230,255' },
   gaze: { glow: ['255,255,210', '190,255,140', '90,200,120'], old: ['200,255,170', '120,210,130', '70,150,110'], hurt: '#8d8e96', lit: '180,255,140', tight: 1 }, sparkle: { glow: ['255,255,255', '255,170,230', '170,140,255'], old: ['255,220,120', '255,130,200', '120,170,255'], hurt: '#ff9fdc', lit: '255,160,230' }, milk: { glow: ['255,255,255', '252,250,240', '226,230,240'], old: ['255,255,255', '244,244,240', '214,220,234'], hurt: '#f4f1e8', lit: '255,255,240' }, spores: { glow: ['255,220,255', '214,140,230', '140,80,180'], old: ['220,170,240', '170,110,200', '110,70,150'], hurt: '#b890d8', lit: '220,140,240' }, curse: { glow: ['220,255,220', '110,255,170', '40,150,110'], old: ['140,240,180', '60,170,120', '30,80,80'], hurt: '#5fd08a', lit: '110,255,170' }, fur: { glow: ['255,226,170', '244,160,70', '200,110,40'], old: ['250,190,110', '220,130,50', '170,90,40'], hurt: '#f0a850', lit: '255,190,100', rate: .5 },
   rocks: { thing: 'rock', hurt: '#8a8290', rate: .12 }, arrows: { thing: 'arrow', aim: 1, hurt: '#a87a48', rate: .16 }, frogs: { thing: 'frog', sky: 1, hurt: '#58b04a', rate: .11 }, bones: { thing: 'bone', hurt: '#e8e0c8', rate: .12 }, thorns: { thing: 'thorn', aim: 1, hurt: '#7a9a4a', rate: .22 }, stings: { thing: 'thorn', aim: 1, hurt: '#ffc83d', rate: .22 }, cannon: { thing: 'cannon', hurt: '#3a3a44', rate: .07 }, meteors: { thing: 'rock', sky: 1, hot: 1, hurt: '#3a2a2c', rate: .14 }, bats: { thing: 'bat', hurt: '#5a4a78', rate: .16 }, leaves: { thing: 'leaf', hurt: '#c8803a', rate: .3 },
+  pearls: { thing: 'pearl', hurt: '#e8dcf0', rate: .15 }, coins: { thing: 'coin', hurt: '#ffc83d', rate: .2 }, feathers: { thing: 'feather', aim: 1, hurt: '#5a5262', rate: .24 }, toast: { thing: 'toast', hurt: '#c98a4b', rate: .12 }, bubbles: { thing: 'bubbly', hurt: '#bfeaff', rate: .18 },
+  zap: { glow: ['255,255,235', '255,242,120', '120,200,255'], old: ['255,250,170', '170,220,255', '100,140,240'], hurt: '#4a4a58', lit: '255,250,160', tight: 1 }, laser: { glow: ['255,240,240', '255,90,110', '230,30,80'], old: ['255,140,150', '230,50,80', '150,20,70'], hurt: '#5a2030', lit: '255,80,110', tight: 1 }, steam: { glow: ['255,255,255', '236,240,246', '206,214,226'], old: ['240,244,250', '214,220,232', '186,194,208'], hurt: '#e8a8a0', lit: '255,255,255' },
   howl: { ring: '230,225,255', hurt: '#b8b0d8', rate: .07 }, hoot: { ring: '255,240,180', hurt: '#e8d8a0', rate: .07 }
 };
 THINGS.bat = (g, t) => { const f = Math.sin(t * 22) * 9; pg_(g, '#3a2a50', 0, -3, 12, -13 - f, 24, -3 - f, 16, 2, 8, 6, 0, 9, -8, 6, -16, 2, -24, -3 - f, -12, -13 - f); bl(g, '#4f3a6a', 0, 0, 8); bl(g, '#ff5a5a', -3, -1, 1.6); bl(g, '#ff5a5a', 3, -1, 1.6); };
@@ -126,25 +198,29 @@ const AMB = { pollen: [.16, () => puff(rnd(X0, X1), rnd(-90, -20), rnd(-4, 4), r
   snow: [.05, () => puff(rnd(X0, X1 + 40), Math.max(TOP, -330), rnd(-16, -4), rnd(34, 56), 7, rnd(1.6, 3), 2.4, '255,255,255', { soft: 0, flat: .9 })], ash: [.1, () => puff(rnd(X0, X1 + 40), Math.max(TOP, -330), rnd(-12, 4), rnd(20, 36), 9, 2, 1.4, '110,96,98', { flat: .7 })], rain: [.022, () => puff(rnd(X0, X1 + 60), Math.max(TOP, -330), -50, 430, .72, 1, 1, 'rain')], sand: [.05, () => puff(X0, rnd(-120, -6), rnd(120, 220), rnd(-6, 8), rnd(2, 4), 2, 1.4, '255,226,160', { flat: .5 })], bubbles: [.14, () => puff(rnd(X0, X1), rnd(-40, 0), rnd(-4, 4), rnd(-46, -24), rnd(4, 7), rnd(2, 5), 5, 'bub')], spore: [.12, () => puff(rnd(X0, X1), rnd(-110, -10), rnd(-6, 6), rnd(-14, -5), rnd(3, 5), 2, 3, '230,170,255', { add: 1, soft: .8 })], petals: [.22, () => puff(rnd(X0, X1 + 40), Math.max(TOP, -330), rnd(-20, -6), rnd(24, 38), 9, 3, 3, 'pet', { col: pick(['#ff9fcc', '#ffd2e8', '#ffffff']), spin: rnd(-2, 2) })], leaves: [.26, () => puff(rnd(X0, X1 + 40), Math.max(TOP, -330), rnd(-24, -6), rnd(26, 42), 9, 4, 4, 'pet', { col: pick(['#e08a3a', '#c8582c', '#ffc060', '#9ab04a']), spin: rnd(-3, 3) })], bats: [1.1, () => puff(X0, rnd(-250, -170), rnd(40, 70), rnd(-8, 8), 9, 1, 1, 'batty')] };
 // timings: fly to 0.9, spell appears 0.9, trouble strikes 1.75 to 4.0
 const F0 = 1.75, F1 = 4, W0 = 1.75;
-function place(n) { // where the spell goes to work
-  const right = C.ok; if (n === 'shield') return L.cover ? [KX - 30, -126, 34, -.7] : [SX, SY, 40, 0];
-  if (n === 'umbrella') return right ? [KX + 2, -146, 56, 0] : [KX - 20, -112, 40, -.5]; if (n === 'bubble') return right && L.cover ? [KX, -64, 66, 0] : right ? [140, -90, 50, 0] : [SX, SY - 10, 38, 0];
+function place(n, right = C.ok) { // where the spell goes to work
+  if (L.chain && right) { const q = { sun: [232, -246, 42, 0], moon: [326, -238, 36, 0], star: [268, -196, 32, 0], cloud: [98, -226, 58, 0], ladder: [156, -84, 68, .12], boat: [KX, -32, 46, 0], bubble: [KX, -64, 66, 0], umbrella: [KX + 2, -146, 54, 0], house: [204, -66, 36, 0], tree: [226, -72, 44, 0], car: [214, -44, 30, 0], cat: [246, -46, 22, 0], balloon: [352, -150, 34, 0], crown: [98, -218, 26, 0], flower: [190, -60, 32, 0], arrow: [214, -140, 30, Math.PI / 2], smiley: [186, -186, 30, 0], skull: [186, -150, 32, 0] }[n]; if (q) return q; }
+  if (n === 'shield') return C.cover ? [KX - 30, -126, 34, -.7] : [SX, SY, 40, 0];
+  if (n === 'umbrella') return right ? [KX + 2, -146, 56, 0] : [KX - 20, -112, 40, -.5]; if (n === 'bubble') return right && C.cover ? [KX, -64, 66, 0] : right ? [140, -90, 50, 0] : [SX, SY - 10, 38, 0];
   if (n === 'sun' || n === 'moon') return [252, Math.max(TOP + 66, -222), 46, 0]; if (n === 'star' && right) return L.id === 27 ? [66, -192, 22, 0] : [252, -196, 40, 0]; if (n === 'cloud') return L.id === 9 ? [102, -146, 74, 0] : L.id === 23 ? [214, -230, 62, 0] : right ? [110, -206, 60, 0] : [SX, -150, 40, 0];
   if (!right) return [SX, SY, 38, 0]; if (n === 'ladder') return L.where === 'climbwho' ? [KX - 34, -66, 56, .2] : L.id === 47 ? [96, -30, 74, Math.PI / 2] : [L.id === 26 ? 158 : 152, L.id === 26 ? -96 : -84, L.id === 26 ? 76 : 70, .12]; if (n === 'boat') return L.where === 'ride' ? [KX, -34, 46, 0] : [L.id === 47 ? 98 : 150, -44, 44, 0];
   return [L.foe === 'hatchling' || L.foe === 'jail' ? 130 : 116, L.id === 47 ? -40 : -104, 40, 0];
 }
-const wk = () => (C && C.ok ? clamp((C.t - (C.guard ? F1 + .1 : W0)) / 1.1, 0, 1) : 0);
+const wk = () => (C && C.ok && !C.mid ? clamp((C.t - (C.guard ? F1 + .1 : W0)) / 1.1, 0, 1) : 0);
 function tick(dt) {
   T += dt; const A = AMB[WORLDS[L.bio].amb]; if (A && !calm) { amb += dt; while (amb > A[0]) { amb -= A[0]; A[1](); } }
+  for (const p of pops) p.t += dt; pops = pops.filter(p => p.t < 1); if (back && T > back) { back = 0; $('sayT').textContent = say.then; }
+  if (mode === 'draw' && view === 'draw' && !document.hidden) { if (rush) { rush.left -= dt; bar(); if (rush.left <= 0) rushEnd(); } else if (mod('clock')) { left -= dt; bar(); if (left <= 0) timeout(); } if (!rush && (mod('sway') || (mod('fade') && strokes.length)) || (save.wear.ink !== 'gold' && strokes.length)) drawPad(); }
   if (!C && L.foe === 'dragon' && !calm && Math.random() < dt * 5) puff(mouth.nx, mouth.ny, rnd(2, 9), rnd(-14, -8), rnd(1, 1.8), 2.5, 8, '120,120,130', { soft: .5 }); if (L.id === 1 && !calm && Math.random() < dt * 2.4) puff(214 + rnd(-3, 3), -94, rnd(-3, 3), rnd(-16, -9), 1.6, 1.4, .5, '255,140,50', { add: 1 });
-  if (idle >= 0 && mode === 'draw' && !document.hidden) { idle += dt; if (idle > 24) { idle = -1; say(pick(TALK.idle)); } }
+  if (idle >= 0 && mode === 'draw' && view === 'draw' && !rush && !document.hidden) { idle += dt; if (idle > 24) { idle = -1; say(pick(TALK.idle), L.say); } }
   if (C) {
-    C.t += dt; const t = C.t, r = C.r, n = r.name, [px, py] = place(n), a = ATK[L.atk], win = C.guard ? L.win2 : L.win;
+    C.t += dt; const t = C.t, r = C.r, n = r.name, [px, py] = place(n), a = ATK[L.atk], win = C.win;
     if (t > .85) once('pop', () => { burst(px, py, 26, ['255,236,170', '190,160,255', '255,200,70'], 120); tone(180, 0, .5, .2, 'sine', 60); tone(1200, 0, .4, .05); });
     if (n === 'lightning' && t > 1.2) once('zap', () => { burst(118, -130, 26, ['255,250,180', '160,210,255'], 170); tone(1600, 0, .3, .12, 'sawtooth', 90); });
     if (n === 'heart' && t > 1.2 && t < 4.4 && Math.random() < dt * 7) puff(rnd(80, 170), rnd(-200, -150), rnd(-8, 8), -26, 1.6, 5, 6, 'heart');
     if (n === 'note' && t > 1 && t < 4.4 && Math.random() < dt * 5) puff(px + rnd(-20, 40), py - 20, rnd(-16, 26), rnd(-44, -20), 1.8, 7, 8, 'music', { col: pick(['#8a5af0', '#ff7fb5', '#ffc83d', '#6fc3f5']) });
     // --- it worked: something happens to the trouble
+    if (C.mid && t > W0 && t < W0 + .8 && ['heart', 'flower', 'note', ...FOOD].includes(n) && Math.random() < dt * 12) puff(92 + rnd(-50, 60), rnd(-190, -120), rnd(-8, 8), -28, 1.4, 5, 6, 'heart');
     if (C.ok && !C.guard && t > W0) once('hit', () => { if (!['sun', 'moon', 'cloud', 'umbrella', 'bubble', 'ladder', 'boat'].includes(n)) burst(120, -100, 30, n === 'flame' ? HOT : n === 'water' || n === 'snowflake' ? ['190,236,255', '255,255,255'] : ['255,240,170', '255,255,255', '255,180,220'], 150); tone(700, 0, .25, .12, 'triangle', 1400); tone(1050, .1, .3, .1); if (n === 'hammer' || win === 'smash') { tone(120, 0, .3, .3, 'square', 50); roar(.5, .3, 900, 200); } });
     const k = wk();
     if (k > 0 && k < 1) { if (win === 'smash' && Math.random() < dt * 60) puff(92 + rnd(-60, 60), rnd(-150, -40), rnd(-90, 110), rnd(-120, 0), rnd(.6, 1.1), rnd(3, 8), 3, 'shard', { g: 320, col: pick(L.foe === 'thorns' ? ['#3f6a34', '#d82848', '#2f5230'] : L.foe === 'golem' ? ['#8c91a2', '#b0b4c2', '#6a6f80'] : ['#33364a', '#d8203c', '#8a90a8']), spin: rnd(-9, 9) }); if ((win === 'melt' || L.foe === 'house' || L.foe === 'volcano') && Math.random() < dt * 40) puff(92 + rnd(-60, 60), rnd(-120, -20), rnd(-10, 20), rnd(-60, -30), 1.5, 7, 22, '240,246,250', { soft: .7 }); if (win === 'gone' && Math.random() < dt * 50) puff(92 + rnd(-50, 60), rnd(-170, -30), rnd(-20, 20), rnd(-60, -20), 1, 4, 1, '255,240,190', { add: 1 }); }
@@ -163,9 +239,9 @@ function tick(dt) {
     }
     if (t > F1 && C.soot > .25 && t < 7 && a && a.hurt < '#5' && Math.random() < dt * 16 * C.soot) puff(KX + rnd(-10, 14), rnd(-90, -60), rnd(-6, 6), rnd(-34, -18), 1.8, 4, 14, '60,54,60', { soft: .6 });
     if (t > C.end - .75) once('end', () => { if (C.ok) { [523, 659, 784, 1047].forEach((f, i) => tone(f, i * .11, .4, .12)); burst(KX - 20, -90, 30, ['255,220,90', '130,220,255', '255,140,180'], 150, true, 4); } else { [392, 370, 349, 311].forEach((f, i) => tone(f, i * .2, i > 2 ? .7 : .22, .1, 'sawtooth')); } });
-    if (t > C.end) once('show', show);
+    if (t > C.end) once('show', settle);
   }
-  const dome = C && C.guard && L.cover;
+  const dome = C && C.guard && C.cover;
   for (let i = parts.length - 1; i >= 0; i--) {
     const p = parts[i]; p.age += dt; if (p.age > p.life) { parts.splice(i, 1); continue; }
     p.x += p.vx * dt; p.y += p.vy * dt; if (p.g) p.vy += p.g * dt; if (p.c === 'rain' && p.y > -8) p.life = 0;
@@ -178,14 +254,15 @@ function tick(dt) {
     }
   }
 }
+function drawKept(g, back) { for (const q of kept) { if (C && C.ok && C.r.name === q.n && C.t > .8) continue; if (!!back !== ['sun', 'moon', 'star', 'cloud', 'ladder', 'house', 'tree', 'balloon', 'crown', 'arrow', 'smiley'].includes(q.n)) continue; const [x, y, s, r] = q.at; g.save(); g.translate(x + (q.n === 'boat' ? rideX() : 0), y + Math.sin(T * 2 + x) * (['tree', 'house', 'ladder', 'car', 'flower'].includes(q.n) ? 0 : 2.4)); g.rotate(r); g.scale(s * (q.n === 'shield' ? .8 : 1), s); if (q.n === 'bubble') g.globalAlpha = .8; SPELLS[q.n](g, T); g.restore(); } }
 function drawSpell(g, back) {
-  if (!C || C.t < .8) return; const t = C.t, n = C.r.name; if (!!back !== (n === 'sun' || n === 'moon' || (n === 'cloud' && L.id === 23) || (n === 'ladder' && L.where === 'climb'))) return;
-  const a = clamp((t - .8) / .28, 0, 1), pop = a < 1 ? 1.35 * Math.sin(a * Math.PI * .62) : 1 + Math.sin(t * 5) * .015, k = wk(), P = place(n); let [x, y, s, rot] = P, al = 1, sx = 1, sy = 1; s *= pop; const burn = clamp((t - (L.atk ? F0 : 2) - .35) / .8, 0, 1), end = clamp((t - C.end + .9) / .6, 0, 1);
+  if (!C || C.t < .8 || !SPELLS[C.r.name]) return; const t = C.t, n = C.r.name; if (!!back !== ((L.chain && C.ok && ['house', 'tree', 'ladder', 'star', 'cloud'].includes(n)) || n === 'sun' || n === 'moon' || (n === 'cloud' && L.id === 23) || (n === 'ladder' && L.where === 'climb'))) return;
+  const a = clamp((t - .8) / .28, 0, 1), pop = a < 1 ? 1.35 * Math.sin(a * Math.PI * .62) : 1 + Math.sin(t * 5) * .015, k = C.mid ? clamp((t - W0) / .8, 0, 1) : wk(), P = place(n); let [x, y, s, rot] = P, al = 1, sx = 1, sy = 1; s *= pop; const burn = clamp((t - (L.atk ? F0 : 2) - .35) / .8, 0, 1), end = clamp((t - C.end + .9) / .6, 0, 1);
   if (n === 'shield') { if (!C.ok) { if (C.hold <= 0) return; if (L.atk) rot = Math.sin(t * 40) * .06 * burn; else al = 1 - end; } else { s = (P[2] - 4 + C.r.power * .12) * pop; if (t > F0 && t < F1) x += Math.sin(t * 60) * (3.6 - C.r.stars); } sx = .8; }
   else if (C.ok) {
-    if (['key', 'sword', 'hammer', 'flame', 'water', 'snowflake', 'fish'].includes(n)) { const q = clamp((t - 1.2) / .5, 0, 1); x = mixN(SX, x, q * q); y = mixN(SY - 20, y, q * q) - Math.sin(q * Math.PI) * 30; rot = n === 'hammer' ? Math.sin(q * Math.PI) * -1 + q * 1.1 : n === 'sword' ? -q * 2 : 0; if (L.id === 47 && n === 'hammer') { rot = Math.sin(t * 16) * .5; al = 1 - clamp((t - 3) / .4, 0, 1); } else { s *= 1 - k * .7; al = 1 - clamp(k * 2, 0, 1); } }
+    if (['key', 'sword', 'hammer', 'flame', 'water', 'snowflake', ...FOOD].includes(n)) { const q = clamp((t - 1.2) / .5, 0, 1); x = mixN(SX, x, q * q); y = mixN(SY - 20, y, q * q) - Math.sin(q * Math.PI) * 30; rot = n === 'hammer' ? Math.sin(q * Math.PI) * -1 + q * 1.1 : n === 'sword' ? -q * 2 : 0; if (L.id === 47 && n === 'hammer') { rot = Math.sin(t * 16) * .5; al = 1 - clamp((t - 3) / .4, 0, 1); } else { s *= 1 - k * .7; al = 1 - clamp(k * 2, 0, 1); } }
     else if (n === 'lightning') { const q = clamp((t - 1.05) / .3, 0, 1); x = mixN(SX, 120, q); y = mixN(SY, -140, q); al = 1 - clamp((t - 1.6) / .3, 0, 1); }
-    else if (['heart', 'flower', 'note'].includes(n)) { const q = clamp((t - 1.1) / .7, 0, 1); x = mixN(SX, 192, q); y = mixN(SY, -188, q) + Math.sin(t * 4) * 3; s *= 1 - q * .35; }
+    else if (['heart', 'note'].includes(n) || (n === 'flower' && !L.chain)) { const q = clamp((t - 1.1) / .7, 0, 1); x = mixN(SX, 192, q); y = mixN(SY, -188, q) + Math.sin(t * 4) * 3; s *= 1 - q * .35; }
     else if (n === 'boat' && L.where === 'ride') { x += rideX(); y += Math.sin(t * 5) * 3; rot = Math.sin(t * 4) * .06; }
     else if (n === 'star') { rot = Math.sin(t * 2) * .2; s *= 1 + k * .15; }
   }
@@ -201,28 +278,29 @@ function drawSpell(g, back) {
   if (n === 'shield') { g.strokeStyle = '#5a3a08'; g.lineCap = 'round'; g.lineWidth = .05; const cr = C.ok ? (C.r.stars < 3 && t > F0 ? clamp((t - F0) / 1.5, 0, 1) * (3 - C.r.stars) : 0) : L.atk ? 2 * burn : 0; if (cr > .2) { line(g, -.1, -.95, .1, -.5, -.12, -.3, .1, .05); if (cr > 1) { line(g, .1, .05, .5, .25, .4, .5); line(g, -.12, -.3, -.55, -.15, -.7, .1); } } }
   g.restore(); g.globalAlpha = 1;
 }
-const rideX = () => (C && C.ok && L.where === 'ride' ? clamp((C.t - 2.3) / 1.6, 0, 1) ** 2 * 230 : 0);
+const rideX = () => (C && C.ok && C.final && L.where === 'ride' ? clamp((C.t - 2.3) / 1.6, 0, 1) ** 2 * 230 : 0);
 const vc = document.createElement('canvas'), vg = vc.getContext('2d');
 function people(g, t) { // trouble on the left, the one in need, and you
-  const k = wk(), win = C && C.ok ? (C.guard ? L.win2 : L.win) : '', inh = C && C.fight ? clamp((t - 1) / .5, 0, 1) * clamp((F1 + .5 - t) * 2, 0, 1) : 0, blow = C && C.fight ? clamp((t - F0 + .12) * 8, 0, 1) * inh : 0, after = C && t > C.end - .8, dragon = L.foe === 'dragon';
+  const k = wk(), win = C ? C.win : '', inh = C && C.fight ? clamp((t - 1) / .5, 0, 1) * clamp((F1 + .5 - t) * 2, 0, 1) : 0, blow = C && C.fight ? clamp((t - F0 + .12) * 8, 0, 1) * inh : 0, after = C && t > C.end - .8, dragon = L.foe === 'dragon';
   const p = { act: blow, wind: inh, win: k, sleep: win === 'sleep' && k > .5, happy: (win === 'happy' && k > .35) || (dragon && win === 'happy'), sad: dragon ? (after && C.ok ? clamp(t - C.end - .3, 0, .8) : 0) : 0, shock: dragon ? (C && C.r.name === 'lightning' && t > 1.2 && t < 1.7 ? 1 : after && C.ok ? .8 : 0) : 0, love: C && C.r.name === 'heart' && t > 1.3 };
-  if (win !== 'gone' && win !== 'flee') { g.save(); }
-  else g.save(); const ox = dragon ? 0 : FX, oy = dragon ? 0 : FY; g.translate(ox, oy); let al = 1, time = T;
+  const poke = C && C.mid ? clamp((t - W0) / .9, 0, 1) : 0, big = L.chain && L.boss && !dragon ? 1.12 : 1; if (poke > 0 && poke < 1 && ['heart', 'flower', 'note', 'smiley', ...FOOD].includes(C.r.name)) p.happy = !dragon;
+  g.save(); const ox = dragon ? 0 : FX, oy = dragon ? 0 : FY; g.translate(ox, oy); if (big > 1) g.scale(big, big); if (poke > 0 && poke < 1 && !p.happy) g.translate(Math.sin(t * 55) * 4 * (1 - poke), 0); let al = 1, time = T;
   if (C && !C.stop && (win === 'stone' || win === 'freeze') && k > .3) C.stop = T; if (C && C.stop) time = C.stop;
   if (win === 'flee') g.translate(-k * k * 330, -Math.abs(Math.sin(t * 12)) * 9 * k); if (win === 'melt') { g.scale(1 + k * .3, 1 - k * .86); al = 1 - clamp((k - .7) / .3, 0, 1); } if (win === 'gone') { g.translate(0, -k * 34); al = 1 - k; } if (win === 'smash') { g.translate(Math.sin(t * 60) * 4 * (1 - k), 0); g.scale(1 + k * .1, 1 - k * .8); al = 1 - clamp((k - .6) / .4, 0, 1); } if (win === 'sleep') { g.translate(0, k * 4); g.rotate(k * .04); } if (win === 'happy') g.translate(0, -Math.abs(Math.sin(t * 6)) * 8 * k);
   if (C && C.ok && C.r.name === 'lightning' && t > 1.2 && t < 1.8) g.translate(Math.sin(t * 90) * 3, 0);
   let m = [0, 0]; if (al > .01) { g.globalAlpha = al; if (al < 1 && vg) { vg.setTransform(1, 0, 0, 1, 0, 0); vg.clearRect(0, 0, vc.width, vc.height); vg.setTransform(g.getTransform()); vg.globalAlpha = 1; m = FOES[L.foe](vg, time, p, L); g.setTransform(1, 0, 0, 1, 0, 0); g.drawImage(vc, 0, 0); } else m = FOES[L.foe](g, time, p, L); g.globalAlpha = 1; } g.restore();
-  mouth = { x: m[0] + ox, y: m[1] + oy, nx: m[0] + ox, ny: m[1] + oy - 8 };
+  mouth = { x: m[0] * big + ox, y: m[1] * big + oy, nx: m[0] * big + ox, ny: m[1] * big + oy - 8 };
   const tint = win === 'stone' ? ['#8f8f98', .88 * k] : win === 'freeze' ? ['#bfeaff', .72 * k] : L.tint; if (tint && tint[1] > .01) { g.save(); g.globalCompositeOperation = 'source-atop'; g.globalAlpha = tint[1]; g.fillStyle = tint[0]; g.fillRect(X0, TOP, X1 - X0, -TOP); g.restore(); }
   if (win === 'smash' && k > .8) for (const [x, s, n] of [[40, 34, 3], [92, 44, 5], [138, 30, 7]]) Scenery.rock(g, x, FY + 2, s, s * .5 * clamp((k - .8) * 5, 0, 1), n, L.foe === 'golem' ? undefined : ['#3a3c4e', '#52566c', '#747a92']);
-  drawSpell(g, true);
-  g.save(); g.translate(WX, GY + 6); g.scale(.98, .98); const cheer = after && C.ok ? 1 : 0, w = drawWizard(g, T, { cast: C ? clamp(t * 4, 0, 1) * clamp((2 - t) * 2, 0, 1) : 0, cheer, oops: C && !C.ok && t > F0 ? 1 : 0 }); wand = { x: WX + w.x * .98, y: GY + 6 + w.y * .98 }; g.restore();
+  drawKept(g, true); drawSpell(g, true);
+  g.save(); g.translate(WX, GY + 6); g.scale(.98, .98); const cheer = after && C.ok ? 1 : 0, w = drawWizard(g, T, { cast: C ? clamp(t * 4, 0, 1) * clamp((2 - t) * 2, 0, 1) : 0, cheer, oops: C && !C.ok && t > F0 ? 1 : 0, hat: has(save.wear.hat) && save.wear.hat !== 'auto' ? save.wear.hat : AREAS[rush ? 0 : L.area].garb, robe: has(save.wear.robe) ? ROBES[save.wear.robe] : null }); wand = { x: WX + w.x * .98, y: GY + 6 + w.y * .98 }; g.restore();
+  if (save.wear.pet && has(save.wear.pet)) { const f = save.wear.pet === 'dragon' ? 'hatchling' : save.wear.pet, [z, dy] = PETS[f]; g.save(); g.translate(354, GY + 13 - (cheer ? Math.abs(Math.sin(T * 8)) * 8 : 0)); g.scale(z, z); if (f === 'duck') g.beginPath(), g.rect(-120, -200, 260, 186), g.clip(); FOES[f](g, T, { act: 0, wind: 0, win: 1, sleep: false, happy: f !== 'ufo' }, {}); g.restore(); }
   // the one in need
   const calmFolk = !L.atk, soot = C ? C.soot : 0, st = { fear: cheer ? 0 : C && C.ok && t > 1 ? .35 : C && !C.ok && t > F1 ? 0 : C ? 1 : calmFolk ? .15 : .6, hurt: soot, burnt: L.atk === 'fire' ? soot : 0, cheer, crouch: C && C.fight && !cheer ? clamp((t - 1.3) * 3, 0, 1) * clamp((F1 + .4 - t) * 3, 0, 1) : 0 };
-  let x = KX + rideX(), y = GY; if (L.where === 'ride' && C && C.ok) y -= clamp((t - 1.5) * 3, 0, 1) * 30; if (L.id === 26) { x = mixN(KX, 58, k); y = mixN(GY, -168, k) - Math.sin(k * Math.PI) * 20; } if (L.id === 32) { y += 44 * (1 - k); x -= 6; }
+  let x = KX + rideX(), y = GY; if (kept.some(q => q.n === 'boat')) y -= 28; else if (L.where === 'ride' && C && C.ok && C.final) y -= clamp((t - 1.5) * 3, 0, 1) * 30; if (L.id === 26) { x = mixN(KX, 58, k); y = mixN(GY, -168, k) - Math.sin(k * Math.PI) * 20; } if (L.id === 32) { y += 44 * (1 - k); x -= 6; }
   const put = q => { q.save(); if (L.id === 32) { q.beginPath(); q.rect(X0, TOP, X1 - X0, -TOP + GY + 2); q.clip(); } q.translate(x, y); if (L.id === 26 && k > .1) q.scale(1 - k * .32, 1 - k * .32); WHO[L.who](q, T, st); q.restore(); };
   if (soot > .02) { vg.setTransform(1, 0, 0, 1, 0, 0); vg.clearRect(0, 0, vc.width, vc.height); world(vg); vg.globalCompositeOperation = 'source-over'; put(vg); vg.globalCompositeOperation = 'source-atop'; vg.globalAlpha = L.who === 'knight' && L.atk === 'fire' ? 0 : soot * .74; vg.fillStyle = ATK[L.atk].hurt; vg.fillRect(X0, TOP, X1 - X0, -TOP); vg.globalAlpha = 1; vg.globalCompositeOperation = 'source-over'; g.save(); g.setTransform(1, 0, 0, 1, 0, 0); g.drawImage(vc, 0, 0); g.restore(); } else put(g);
-  if (L.id === 32) { g.fillStyle = '#c08a4a'; ell(g, KX - 4, GY + 3, 34, 6); }
+  drawKept(g); if (L.id === 32) { g.fillStyle = '#c08a4a'; ell(g, KX - 4, GY + 3, 34, 6); }
   drawSpell(g);
 }
 function render() {
@@ -237,8 +315,9 @@ function render() {
   const k = wk(), sky = C && t > .9 ? clamp((t - .9) * 2, 0, 1) * (C.ok ? 1 : clamp((C.end - t) * 2, 0, 1)) : 0, n = C ? C.r.name : '', gloom = (Wd.gloom || 0) * (1 - k) * (n === 'sun' || n === 'star' || n === 'flame' ? 1 - sky * .4 : 1);
   if (gloom > .01) { const q = sg.createRadialGradient(wand.x, wand.y, 20, wand.x, wand.y, 210); q.addColorStop(0, `rgba(6,4,20,${gloom * .1})`); q.addColorStop(1, `rgba(6,4,20,${gloom})`); sg.fillStyle = q; sg.fillRect(X0, TOP, X1 - X0, -TOP); }
   if (n === 'moon' && sky) { sg.fillStyle = `rgba(10,16,60,${.42 * sky})`; sg.fillRect(X0, TOP, X1 - X0, -TOP); }
-  sg.fillStyle = 'rgba(16,24,40,.3)'; ell(sg, KX + 2, GY + 1, 27, 5.5); ell(sg, WX, GY + 6, 29, 5.5); if (k && ['melt', 'gone', 'flee', 'smash'].includes(C.guard ? L.win2 : L.win)) sg.fillStyle = `rgba(16,24,40,${.3 * (1 - k)})`; if (L.foe === 'dragon') ell(sg, 60, -24, 118, 11); else if (!['frogCloud', 'meteors', 'angrySun', 'kraken', 'flood', 'brokenBridge', 'lighthouse', 'ghostShip', 'darkEyes'].includes(L.foe)) ell(sg, FX, FY + 1, 84, 9);
+  sg.fillStyle = 'rgba(16,24,40,.3)'; ell(sg, KX + 2, GY + 1, 27, 5.5); ell(sg, WX, GY + 6, 29, 5.5); if (k && ['melt', 'gone', 'flee', 'smash'].includes(C.win)) sg.fillStyle = `rgba(16,24,40,${.3 * (1 - k)})`; if (L.foe === 'dragon') ell(sg, 60, -24, 118, 11); else if (!['frogCloud', 'meteors', 'angrySun', 'kraken', 'flood', 'brokenBridge', 'lighthouse', 'ghostShip', 'darkEyes'].includes(L.foe)) ell(sg, FX, FY + 1, 84, 9);
   world(lg); lg.save(); lg.setTransform(1, 0, 0, 1, 0, 0); lg.clearRect(0, 0, layer.width, layer.height); lg.restore(); people(lg, t);
+  for (const q of pops) { const a = clamp(q.t * 5, 0, 1); lg.save(); lg.globalAlpha = 1 - clamp((q.t - .65) / .3, 0, 1); lg.translate(212, -122 - q.t * 14); if (!q.ok) lg.rotate(Math.sin(q.t * 30) * .2); lg.scale(56 * a, 56 * a); SPELLS[q.n](lg, T); lg.restore(); }
   sg.setTransform(base); sg.drawImage(Light(layer, S * D, L.atk === 'fire' ? fire * .5 : 0), 0, 0); W2();
   if ((n === 'sun' || (n === 'star' && C.ok)) && sky) { sg.globalCompositeOperation = 'lighter'; const [x, y] = place(n), q = sg.createRadialGradient(x, y, 6, x, y, 330); q.addColorStop(0, `rgba(255,236,150,${.62 * sky})`); q.addColorStop(.2, `rgba(255,214,120,${.3 * sky})`); q.addColorStop(1, 'rgba(255,200,90,0)'); sg.fillStyle = q; sg.fillRect(X0, TOP, X1 - X0, -TOP); sg.globalCompositeOperation = 'source-over'; }
   if (fire && a.lit) { sg.globalCompositeOperation = 'lighter'; const q = sg.createRadialGradient(240, -90, 10, 240, -90, 230); q.addColorStop(0, `rgba(${a.lit},${.18 * fire})`); q.addColorStop(1, `rgba(${a.lit},0)`); sg.fillStyle = q; sg.fillRect(X0, TOP, X1 - X0, -TOP); sg.globalCompositeOperation = 'source-over'; }
@@ -258,10 +337,14 @@ function render() {
 function sizePad() { const r = pc.parentElement.getBoundingClientRect(); if (r.width < 2) return; pw = r.width; ph = r.height; pm = Math.min(pw, ph); pd = Math.min(devicePixelRatio || 1, 2.5); pc.width = pw * pd; pc.height = ph * pd; drawPad(); }
 function sizeScene() { const r = sc.parentElement.getBoundingClientRect(); if (r.width < 2) return; W = r.width; H = r.height; D = Math.min(devicePixelRatio || 1, 2, 1500 / Math.max(W, H)); S = Math.min(W / 440, H / 262); X0 = 220 - W / 2 / S - 4; X1 = 220 + W / 2 / S + 4; TOP = -H / S - 4; for (const c of [sc, layer, vc]) { c.width = Math.round(W * D); c.height = Math.round(H * D); } build(); render(); }
 const roPad = new ResizeObserver(sizePad), roScene = new ResizeObserver(() => { clearTimeout(tm); if (!bgSky) sizeScene(); else tm = setTimeout(sizeScene, 80); });
-const keep = () => window.claude?.hot?.snapshot?.(() => ({ strokes, hint, at: L.id }));
+const keep = () => window.claude?.hot?.snapshot?.(() => ({ at: L.id, step, hearts, powers, kept, view: view === 'draw' && !rush ? 'draw' : 'menu', strokes }));
 let last = 0, manual = false; function loop(n) { if (manual) return; const dt = Math.min(.05, (n - last) / 1000 || 0); last = n; if (bgSky) { tick(dt); render(); } requestAnimationFrame(loop); }
-function start(d) { go(d?.at || save.at || 1); if (Array.isArray(d?.strokes)) strokes = d.strokes; hint = d?.hint | 0; if (hint) $('hint').textContent = 'Show me'; $('hint').disabled = hint > 1; roPad.observe(pc.parentElement); roScene.observe(sc.parentElement); sizePad(); sizeScene(); buttons(); keep(); document.fonts?.ready.then(drawPad); requestAnimationFrame(loop); }
-window.BadWizard = { judge, go, draw(s) { strokes = s; }, step(s) { manual = true; for (let i = 0; i < s * 60; i++) { tick(1 / 60); if (i % 5 === 0) render(); } render(); } }; // for testing
+function start(d) {
+  L = byId(d?.at || save.at) || LEVELS[0]; if (!levelOpen(L)) L = LEVELS[0]; roPad.observe(pc.parentElement); roScene.observe(sc.parentElement); sizeScene();
+  if (d?.view === 'draw') { go(L.id); if (L.chain && d.step < L.steps.length) { step = d.step | 0; hearts = d.hearts || 3; powers = d.powers || []; kept = d.kept || []; } if (Array.isArray(d.strokes)) strokes = d.strokes; strip(); drawPad(); buttons(); } else home();
+  document.fonts?.ready.then(() => { drawPad(); for (const k in pictures) delete pictures[k]; }); requestAnimationFrame(loop);
+}
+window.BadWizard = { judge, go, home, openMap, openPrizes, startRush, save, state: () => ({ id: L.id, step, hearts, mode, view, left, kept: kept.map(k => k.n), rush }), draw(s) { strokes = s; }, cast(n) { strokes = TIDY[n][0].map(s => s.map(([x, y]) => [x * .35, y * .35])); $('cast').disabled = false; $('cast').click(); }, sim(s) { manual = true; for (let i = 0; i < s * 30; i++) tick(1 / 30); }, step(s) { manual = true; for (let i = 0; i < s * 60; i++) { tick(1 / 60); if (i % 5 === 0) render(); } render(); } }; // for testing
 window.claude?.hot?.ready ? window.claude.hot.ready(start) : start(window.claude?.hot?.data);
 
 /* ================= new versions ================= the same way Float Your Boat does it */
@@ -270,7 +353,7 @@ if ('serviceWorker' in navigator && location.protocol === 'https:' || location.h
   navigator.serviceWorker?.register('sw.js', { updateViaCache: 'none' }).then(reg => { const check = () => reg.update().catch(() => {}); document.addEventListener('visibilitychange', () => { if (!document.hidden) check(); }); setInterval(check, 20 * 60 * 1000); }).catch(() => {});
   navigator.serviceWorker?.addEventListener('controllerchange', () => { if (had) { ready = true; offer(); } });
   function offer() { // never in the middle of a spell or a drawing
-    if (!ready || $('updbar')) return; if (mode === 'cast' || strokes.length) { setTimeout(offer, 2000); return; }
+    if (!ready || $('updbar')) return; if (mode === 'cast' || strokes.length || (view === 'draw' && (rush || step))) { setTimeout(offer, 2000); return; }
     const b = document.createElement('button'); b.id = 'updbar'; b.className = 'updbar'; b.innerHTML = '✨ New version ready: <b>tap to update</b>'; b.onclick = () => { b.disabled = true; b.textContent = 'Updating…'; location.reload(); }; document.body.appendChild(b);
   }
 }
