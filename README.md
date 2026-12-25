@@ -1,6 +1,6 @@
 # Bad Wizard
 
-**Version beta.7.** A drawing puzzle game. Something is going wrong, and you fix it by drawing the right spell. A small AI built into the game works out what you drew and casts that, whether or not it's what you meant.
+**Version beta.8.** A drawing puzzle game. Something is going wrong, and you fix it by drawing the right spell. A small AI built into the game works out what you drew and casts that, whether or not it's what you meant.
 
 ## What's in it
 
@@ -10,6 +10,7 @@
 - **581 things it can recognize.** 36 of them are spells that solve levels. The rest are wonderful mistakes, each with its own picture, its own antics and its own joke about the level you are in.
 - **More than one right answer:** 250 levels accept anything that would sensibly work, for full marks.
 - **Hints** that start easy and get trickier in later levels.
+- **A voice for every area:** storyteller, soggy sea book, cowboy, robot, caveman and pure nonsense.
 - **Living drawings:** your own scribble gets up and does the job. It can be switched off on the menu.
 - **Lucky accidents:** 270 wrong spells that win anyway, three for every villain. Two stars the first time, one if you reuse it.
 - **Close enough:** draw a garden hose when you needed water and it will make do, for two stars at most.
@@ -43,6 +44,7 @@ How good is it? On 2,900 drawings by real people that it had never seen, it gets
 | `js/stuff.js` | Everything it can recognize, the jokes, and which things are close enough |
 | `js/answers.js` | Every level's extra right answers, and what the spellbook says about them |
 | `js/alive.js` | Brings the player's drawing to life |
+| `js/books.js` | Spellbook covers |
 | `js/luck.js` | Lucky accidents |
 | `js/intros.js` | Level openings, reworded to be fair |
 | `js/hints.js` | Hints in three strengths |
@@ -61,7 +63,7 @@ node make-doodles.js names
 node make-doodles.js 101 3000000 data/a && node make-doodles.js 202 3000000 data/b
 node make-doodles.js 77 58000 data/t test
 python3 train.py 1.6
-python3 export.py beta.8
+python3 export.py beta.9
 ```
 
 ## Releasing an update

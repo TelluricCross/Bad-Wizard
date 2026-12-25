@@ -253,7 +253,7 @@ function drawWizard(g, t, p) { const [r0, r1, r2] = p.robe || ['#6a45c4', '#4f2f
   g.fillStyle = '#ffc83d'; for (const [x, y, r] of [[-15, -17, 3.6], [-4, -14, 2.6], [15, -20, 3.4], [10, -34, 2.4]]) { g.beginPath(); for (let i = 0; i < 10; i++) { const a = i * Math.PI / 5 - 1.57, q = i % 2 ? r * .45 : r; g.lineTo(x + q * Math.cos(a), y + q * Math.sin(a)); } g.fill(); }
   g.fillStyle = '#ffc83d'; rr(g, -15, -34, 28, 4, 2);
   // spellbook under the far arm
-  g.save(); g.translate(17, -36); g.rotate(.3); g.fillStyle = '#8a2f1c'; rr(g, -7, -9, 15, 20, 2); g.fillStyle = '#f6e3b8'; g.fillRect(-5, -7, 12, 16); g.fillStyle = '#b8442c'; rr(g, -8, -9, 13, 20, 2); g.fillStyle = '#ffc83d'; circle(g, -2, 1, 3); g.restore(); g.fillStyle = r2; g.save(); g.translate(12, -48); g.rotate(-.35); rr(g, -5, -2, 11, 20, 5); g.restore();
+  g.save(); g.translate(17, -36); g.rotate(.3); g.scale(.52, .52); g.translate(0, 2); drawBook(g, p.book || 'classic'); g.restore(); g.fillStyle = r2; g.save(); g.translate(12, -48); g.rotate(-.35); rr(g, -5, -2, 11, 20, 5); g.restore();
   // head
   g.save(); g.translate(0, -56 + b * .7); g.rotate(-p.cast * .08);
   g.fillStyle = '#ffd0a8'; ell(g, 0, -8, 14, 14); g.fillStyle = '#f0b48a'; ell(g, 13, -8, 3.4, 4.4);
