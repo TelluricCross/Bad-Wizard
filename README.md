@@ -14,7 +14,7 @@ Open `index.html` through a web server or GitHub Pages. Draw with a finger or mo
 
 ## How the AI works
 
-- `js/net.js` holds a small neural network (about 112,000 weights). It runs on the player's device, and drawings never leave it.
+- `js/net.js` holds a small neural network (about 114,000 weights). It runs on the player's device, and drawings never leave it.
 - It looks at each drawing five slightly different ways and averages the answers, then always picks its best guess. On a close call it leans towards a spell that would help.
 - It was trained on computer-made doodles, including messy and half-finished ones, so real drawings may sometimes surprise it.
 - Drawings are also scored on neatness.
