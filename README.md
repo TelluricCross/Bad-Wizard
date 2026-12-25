@@ -1,6 +1,6 @@
 # Bad Wizard
 
-**Version beta.5.** A drawing puzzle game. Something is going wrong, and you fix it by drawing the right spell. A small AI built into the game works out what you drew and casts that, whether or not it's what you meant.
+**Version beta.6.** A drawing puzzle game. Something is going wrong, and you fix it by drawing the right spell. A small AI built into the game works out what you drew and casts that, whether or not it's what you meant.
 
 ## What's in it
 
@@ -45,7 +45,7 @@ How good is it? On 2,900 drawings by real people that it had never seen, it gets
 | `js/pictures.js` | A small picture of each thing |
 | `js/recog.js` | Reads, scores and remembers drawings |
 | `js/net.js` | The trained network |
-| `js/patchnotes.js` | Version number and what's new |
+| `js/patchnotes.js` | Version number (and patch notes, once out of beta) |
 | `sw.js` | Offline play and updates |
 | `tools/` | Makes the training pictures and trains the network |
 
@@ -57,12 +57,12 @@ node make-doodles.js names
 node make-doodles.js 101 3000000 data/a && node make-doodles.js 202 3000000 data/b
 node make-doodles.js 77 58000 data/t test
 python3 train.py 1.6
-python3 export.py beta.6
+python3 export.py beta.7
 ```
 
 ## Releasing an update
 
-Add an entry to `js/patchnotes.js`, then change `VERSION` in both `js/patchnotes.js` and `sw.js`. Phones that already have the game will then show "New version ready: tap to update".
+Change `VERSION` in both `js/patchnotes.js` and `sw.js`. Phones that already have the game will then show "New version ready: tap to update". No patch notes while the game is in beta.
 
 Fonts: Lilita One and Nunito, under the SIL Open Font License (see `fonts/`).
 
