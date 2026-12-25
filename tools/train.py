@@ -4,13 +4,13 @@ X,Y=ld('tr');Xt,Yt=ld('te');names=json.load(open('names.json'));K=len(names)
 r=np.random.default_rng(0)
 def ini(*s):
     f=np.prod(s[:-1]);return jnp.array(r.normal(0,(2/f)**.5,s),jnp.float32)
-P=dict(a=ini(5,5,1,12),ab=jnp.zeros(12),b=ini(3,3,12,24),bb=jnp.zeros(24),c=ini(3,3,24,32),cb=jnp.zeros(32),d=ini(512,48),db=jnp.zeros(48),e=ini(48,K)*.3,eb=jnp.zeros(K))
+P=dict(a=ini(5,5,1,20),ab=jnp.zeros(20),b=ini(3,3,20,40),bb=jnp.zeros(40),c=ini(3,3,40,64),cb=jnp.zeros(64),d=ini(1024,80),db=jnp.zeros(80),e=ini(80,K)*.3,eb=jnp.zeros(K))
 cv=lambda x,w,b,p:jax.nn.relu(jax.lax.conv_general_dilated(x,w,(2,2),((p,p),(p,p)),dimension_numbers=('NHWC','HWIO','NHWC'))+b)
 def f(P,x,key=None):
     x=cv(x,P['a'],P['ab'],2);x=cv(x,P['b'],P['bb'],1);x=cv(x,P['c'],P['cb'],1);x=x.reshape(x.shape[0],-1)
-    if key is not None:x=x*jax.random.bernoulli(key,.8,x.shape)/.8
+    if key is not None:x=x*jax.random.bernoulli(key,.7,x.shape)/.7
     x=jax.nn.relu(x@P['d']+P['db']);return x@P['e']+P['eb']
-B=256;E=14;S=len(X)//B
+B=256;E=10;S=len(X)//B
 opt=optax.adamw(optax.cosine_onecycle_schedule(S*E,4e-3),weight_decay=1e-3);O=opt.init(P)
 @jax.jit
 def step(P,O,x,y,k):

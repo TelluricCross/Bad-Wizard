@@ -63,29 +63,55 @@ cloud(){const m=pick([5,6,7,8]),s=[],flat=P(.6);const c=[];for(let i=0;i<=m;i++)
   if(P(.3))for(let i=-1;i<2;i++)s.push(L([i*.5,.5],[i*.5-.12,.9]));return s},
 umbrella(){const s=[A(0,0,1,U(.75,1),PI,2*PI)],k=R();if(k<.6){const m=pick([3,4,5]);for(let i=0;i<m;i++){const w=2/m;s.push(A(-1+w*(i+.5),0,w/2,.14,PI,2*PI,8))}}else s.push(L([-1,0],[1,0]));
   const y=U(.7,1);s.push(L([0,P(.5)?0:-.85],[0,y]));const h=U(.1,.2)*(P(.5)?1:-1);if(P(.85))s.push(A(h,y,Math.abs(h),Math.abs(h),h>0?PI:0,h>0?0:PI,10));if(P(.3))s.push(L([-.35,0],[0,-.9],[.35,0]));return s},
-scribble(){const k=R();
-  if(k<.24){const m=Math.floor(U(3,16));return[L(...Array.from({length:m},()=>[U(-1,1),U(-1,1)]))]}
-  if(k<.34){let x=0,y=0,a=U(0,6),d=U(-.3,.3),q=[];for(let i=0;i<U(20,90);i++){a+=d+U(-.5,.5);d+=U(-.12,.12);x+=Math.cos(a)*.15;y+=Math.sin(a)*.15;q.push([x,y])}return[q]}
-  if(k<.40)return[L([-1,U(-1,1)],[1,U(-1,1)])];
-  if(k<.44)return rot([L([0,-1],[0,1])],U(-.3,.3));
-  if(k<.48)return[L([-1,-1],[1,1]),L([1,-1],[-1,1])];
-  if(k<.52){const t=U(2,4)*2*PI;return[Array.from({length:70},(_,i)=>[i/70*Math.cos(t*i/70),i/70*Math.sin(t*i/70)])]}
-  if(k<.57)return[L([0,-1],[1,.8],[-1,.8],[0,-1])];
-  if(k<.62)return[A(0,0,1,1,0,2*PI),A(-.35,-.3,.08,.08,0,2*PI,8),A(.35,-.3,.08,.08,0,2*PI,8),A(0,.1,.5,.45,.3,PI-.3)];
-  if(k<.67)return[A(0,-.75,.24,.24,0,2*PI),L([0,-.5],[0,.3]),L([-.5,-.15],[.5,-.15]),L([-.4,1],[0,.3],[.4,1])];
-  if(k<.71)return[L([-.7,-.1],[.7,-.1],[.7,1],[-.7,1],[-.7,-.1]),L([-.9,-.1],[0,-1],[.9,-.1])];
-  if(k<.75)return[A(0,0,.5,.5,0,2*PI),...Array.from({length:8},(_,i)=>{const t=i*PI/4;return L([.65*Math.cos(t),.65*Math.sin(t)],[Math.cos(t),Math.sin(t)])})];
-  if(k<.79)return[A(0,0,.8,.45,0,2*PI),L([.75,0],[1.2,-.4],[1.2,.4],[.75,0])];
-  if(k<.83){const y=U(-.5,0);return[L([0,1],[0,-1]),L([-.4,-1+.45],[0,-1],[.4,-.55])]}
-  if(k<.87){return[L([-1,.9],[0,.9],[1,.9]),...[-1,-.33,.33,1].map(x=>L([x,.9],[x,.2]))]}
-  if(k<.9){const a=A(0,0,1,1,PI*.6,PI*1.75);return[a,B(a.at(-1),[-.1,-.5],[-.3,.5],a[0])]}
-  if(k<.94)return[A(-.55,0,.4,.4,0,2*PI),L([-.15,0],[1,0],[1,.3]),L([.7,0],[.7,.25])];
-  if(k<.97)return[L([-1,0],[-.35,.7],[1,-.8])];
-  const a=C[pick(['shield','sword','heart','umbrella'])]().slice(0,1);return a.map(q=>q.slice(0,Math.max(3,q.length*U(.2,.5)|0)))}
+key(){const s=[],r=U(.26,.4),k=R();s.push(k<.75?A(0,-1+r,r,r,0,2*PI):k<.9?A(0,-1+r,r*1.2,r*.8,0,2*PI):L([-r,-1],[r,-1],[r,-1+2*r],[-r,-1+2*r],[-r,-1]));if(P(.25))s.push(A(0,-1+r,r*.45,r*.45,0,2*PI,12));
+  if(P(.7))s.push(L([0,-1+2*r],[0,1]));else s.push(L([-.07,-1+2*r],[-.07,1],[.07,1],[.07,-1+2*r]));const d=P(.5)?1:-1,t=U(.2,.36);if(P(.75)){const m=pick([2,2,3]);for(let i=0;i<m;i++)s.push(L([0,1-i*.24],[d*t*(i%2?.8:1),1-i*.24]))}else s.push(L([0,1],[d*t,1],[d*t,.62],[0,.62]));return rot(s,pick([0,PI/2,-PI/2,PI/4,-PI/4,3*PI/4,-3*PI/4,PI]))},
+ladder(){const w=U(.3,.55),m=pick([3,4,4,5,6,7]),s=[L([-w,-1],[-w,1]),L([w,-1],[w,1])];for(let i=0;i<m;i++){const y=-.85+1.7*(i+.5)/m;s.push(L([-w*U(.95,1.15),y],[w*U(.95,1.15),y]))}return rot(s,P(.4)?U(-.5,.5):0)},
+moon(){const o=U(.95,1.25),d=U(.25,.65),e=o*.5,a=[];const x0=Math.cos(o)*1,y0=Math.sin(o);const s=[A(0,0,1,1,o,2*PI-o,34)];const px=x0,py=-y0,R0=Math.hypot(px-d*.6,py);const a0=Math.atan2(-y0,x0-d*.6+0);s.push(B([x0,-y0],[x0-1*U(.7,1.15),-y0*.55],[x0-1*U(.7,1.15),y0*.55],[x0,y0],20));if(P(.12))s.push(A(-.62,-.15,.07,.07,0,2*PI,8));const f=P(.4)?s.map(mir):s;return rot(f,U(-.45,.45))},
+sun(){const m=pick([6,7,8,8,9,10,12,14]),r=U(.4,.62),g=P(.35)?0:U(.05,.13),s=[A(0,0,r,r,0,2*PI*U(.97,1.03))],t=P(.22);for(let i=0;i<m;i++){const a=i*2*PI/m,q=t?.16:0;if(t)s.push(L([r*Math.cos(a-q),r*Math.sin(a-q)],[Math.cos(a),Math.sin(a)],[r*Math.cos(a+q),r*Math.sin(a+q)]));else{const e=U(.85,1.05);s.push(L([(r+g)*Math.cos(a),(r+g)*Math.sin(a)],[e*Math.cos(a),e*Math.sin(a)]))}}if(P(.2))s.push(A(-.17,-.1,.05,.05,0,2*PI,6),A(.17,-.1,.05,.05,0,2*PI,6),A(0,.03,.2,.17,.3,PI-.3,8));return s},
+snowflake(){const m=pick([3,3,3,4]),s=[],b=U(.5,.72),l=U(.18,.32),two=P(.3),o=P(.5)?PI/2:0;for(let i=0;i<2*m;i++){const a=o+i*PI/m,c=Math.cos(a),d=Math.sin(a);if(i<m)s.push(L([-c,-d],[c,d]));for(const q of two?[b,b*.55]:[b])for(const w of [-1,1]){const z=a+w*.75;s.push(L([q*c,q*d],[q*c+l*Math.cos(z),q*d+l*Math.sin(z)]))}}return s},
+fish(){const s=[],h=U(.35,.6),k=R();if(k<.4)s.push(B([.55,.0],[.1,-h*1.5],[-.7,-h*1.4],[-1,0]).concat(B([-1,0],[-.7,h*1.4],[.1,h*1.5],[.55,0])),L([.5,0],[1,-h],[1,h],[.5,0]));else if(k<.75)s.push(B([1,h],[.4,-h*.4],[-.5,-h*1.6],[-1,0]).concat(B([-1,0],[-.5,h*1.6],[.4,h*.4],[1,-h])),...(P(.65)?[L([1,-h],[U(.8,.95),0],[1,h])]:[]));else s.push(A(-.2,0,.75,h,0,2*PI),L([.5,0],[1,-h*.9],[1,h*.9],[.5,0]));if(P(.75))s.push(A(-.62,-.1,.06,.06,0,2*PI,8));if(P(.25))s.push(B([-.35,-h*.6],[-.2,-.1],[-.2,.1],[-.35,h*.6]));if(P(.25))s.push(L([-.3,-h*.8],[0,-h*1.5],[.2,-h*.6]));const f=P(.45)?s.map(mir):s;return rot(f,U(-.2,.2))},
+flower(){const m=pick([4,5,5,5,6,7,8]),st=P(.7),r=st?U(.4,.52):.72,cy=st?-.5:0,s=[],q=U(.14,.24)*(st?1:1.4),k=R();if(k<.16){const w=U(.4,.55);s.push(L([-w,-.95],[-w*.5,-.55],[0,-.98],[w*.5,-.55],[w,-.95]),B([w,-.95],[w*1.1,.05],[-w*1.1,.05],[-w,-.95]))}else{s.push(A(0,cy,q,q,0,2*PI,16));for(let i=0;i<m;i++){const a=i*2*PI/m-PI/2,d=(q+r)/2+.05,px=(r-q)/2+.08,py=Math.min(.95*Math.PI*d/m,px*1.2),o=A(0,0,px,py,0,2*PI,14).map(([x,y])=>{x+=d;return[x*Math.cos(a)-y*Math.sin(a),x*Math.sin(a)+y*Math.cos(a)+cy]});s.push(o)}}
+  if(st||k<.16){s.push(L([0,k<.16?-.2:cy+r],[0,1]));if(P(.6)){s.push(B([0,.7],[.2,.35],[.5,.35],[.55,.35]).concat(B([.55,.35],[.45,.65],[.2,.75],[0,.75])));if(P(.5))s.push(B([0,.85],[-.2,.5],[-.5,.5],[-.55,.5]).concat(B([-.55,.5],[-.45,.8],[-.2,.9],[0,.9])))}}return s},
+note(){const k=R(),fill=P(.6),head=(x,y,r)=>fill?Array.from({length:36},(_,i)=>{const t=i/36*6*PI,q=r*(1-i/45);return[x+q*1.25*Math.cos(t),y+q*.85*Math.sin(t)]}):A(x,y,r*1.25,r*.85,0,2*PI,16);const r=U(.17,.27);if(k<.55){const s=[head(-.2,.78,r),L([-.2+r*1.2,.75],[-.2+r*1.2,-1])],x=-.2+r*1.2;if(P(.8))s.push(P(.6)?B([x,-1],[x+.1,-.6],[x+.6,-.5],[x+.35,.05]):L([x,-1],[x+.5,-.55]));return s}const w=U(.45,.65),d=U(0,.15);const s=[head(-w,.78,r),head(w,.78-d,r),L([-w+r,.76],[-w+r,-.75]),L([w+r,.76-d],[w+r,-.75-d]),L([-w+r,-.75],[w+r,-.75-d])];if(P(.35))s.push(L([-w+r,-.5],[w+r,-.5-d]));return s},
+boat(){const w=U(.8,1),y=U(.35,.5),s=[P(.6)?L([-w,y],[w,y],[w*.6,.95],[-w*.6,.95],[-w,y]):[...L([-w,y],[w,y]),...B([w,y],[w*.8,1.1],[-w*.8,1.1],[-w,y])]],k=R();s.push(L([0,y],[0,-1]));if(k<.4)s.push(L([.03,-.95],[U(.6,.8),y-.15],[.03,y-.15]));else if(k<.75)s.push(L([.05,-.95],[.7,y-.15],[.05,y-.15]),L([-.05,-.75],[-.55,y-.15],[-.05,y-.15]));else if(k<.9)s.push(L([-.5,-.7],[.5,-.7],[.55,y-.25],[-.55,y-.25],[-.5,-.7]));else s.push(L([0,-1],[.4,-.8],[0,-.6]));if(P(.2))s.push(Array.from({length:24},(_,i)=>[-1+i/11.5,1.05+.05*Math.sin(i*1.3)]));return P(.4)?s.map(mir):s},
+hammer(){const h=U(.18,.3),w=U(.5,.8),k=R(),s=[];if(k<.75)s.push(L([-w,-1],[w,-1],[w,-1+2*h],[-w,-1+2*h],[-w,-1]));else s.push(L([-w,-1],[w*.5,-1],[w,-.75],[w*.5,-1+2*h],[-w,-1+2*h],[-w,-1]));if(P(.55))s.push(L([0,-1+2*h],[0,1]));else s.push(L([-.09,-1+2*h],[-.09,1],[.09,1],[.09,-1+2*h]));return rot(s,pick([0,0,0,PI/4,-PI/4,PI/2,-PI/2,.5,-.5]))}
 };
+const blob=(n,r=.35)=>{const o=[];let a=U(0,6);for(let i=0;i<n;i++){a+=U(.35,.9);const q=1-r*R();o.push([Math.cos(a)*q,Math.sin(a)*q])}return o};
+const LOOSE={
+shield(){const k=R();if(k<.3){const w=U(.7,1);return[L([-w,-.8],[w,-.8],[U(-.1,.1),1],[-w,-.8])]}if(k<.5){const w=U(.6,.9);return[L([-w,-1],[-w,U(-.2,.2)]).concat(B([-w,0],[-w,.7],[-w*.5,1],[0,1]),B([0,1],[w*.5,1],[w,.7],[w,0]),L([w,0],[w,-1]))]}if(k<.7){const w=U(.7,1);return[L([-w,-1],[w,-1],[w,.3],[0,1],[-w,.3],[-w,-1])]}if(k<.85){const w=U(.6,1),h=U(.7,1);return[L([-w,-h],[w,-h],[w,h],[-w,h],[-w,-h])]}return[L([-.7,-.1],[.7,-.1],[.7,1],[-.7,1],[-.7,-.1]),L([-.9,-.1],[0,-1],[.9,-.1])]},
+sword(){const k=R();let s;if(k<.25)s=[L([0,-1],[0,1])];else if(k<.45)s=[L([0,-1],[0,1]),L([-.35,U(.2,.6)],[.35,U(.2,.6)])];else if(k<.6){const y=U(-.6,.6);s=[L([0,-1],[0,1]),L([-.7,y],[.7,y])]}else if(k<.72)s=[L([-1,-1],[1,1]),L([1,-1],[-1,1])];else if(k<.86)s=[L([0,1],[0,-1]),L([-.4,-.5],[0,-1],[.4,-.5])];else s=[L([-.12,1],[-.12,-.8],[0,-1],[.12,-.8],[.12,1],[-.12,1])];return rot(s,U(0,2*PI))},
+flame(){const k=R();if(k<.35)return[L([0,-1],[U(.7,1),.8],[-U(.7,1),.8],[0,-1])];if(k<.7){const m=pick([3,4,5]),p=[[-.9,1]];for(let i=0;i<m;i++){p.push([-.9+1.8*(i+.5)/m,-U(.3,1)]);p.push([-.9+1.8*(i+1)/m,i<m-1?U(.1,.5):1])}return P(.5)?[L(...p,[-.9,1])]:[L(...p)]}return[-.5,0,.5].map(x=>Array.from({length:18},(_,i)=>[x+.13*Math.sin(i*.6),1-i/17*U(1.5,2)]))},
+water(){const k=R();if(k<.3){const f=U(1.5,3.5),a=U(.15,.35);return[Array.from({length:40},(_,i)=>[-1+i/19.5,a*Math.sin(i/39*2*PI*f)])]}if(k<.6){const m=pick([2,3,4]);return Array.from({length:m},(_,j)=>Array.from({length:30},(_,i)=>[-1+i/14.5,(j-(m-1)/2)*.45+.14*Math.sin(i/29*PI*U(3.9,4.1)+j)]))}if(k<.8){const o=[];for(let i=0;i<pick([4,5,6,8]);i++){const x=U(-.9,.9),y=U(-.9,.6);o.push(L([x,y],[x-.06,y+U(.25,.4)]))}return o}return[P(.5)?-.45:0,.45].map(x=>B([x,-.8],[x+.45,.1],[x+.35,.8],[x,.8]).concat(B([x,.8],[x-.35,.8],[x-.45,.1],[x,-.8])))},
+lightning(){const k=R();if(k<.4)return rot([L([-.6,-1],[.5,-1],[-.5,1],[.6,1])],U(-.4,.4));if(k<.75){const m=pick([3,4,5,6]);const s=[L(...Array.from({length:m+1},(_,i)=>[(i%2?1:-1)*U(.2,.6),-1+2*i/m]))];return P(.4)?rot(s,PI/2+U(-.3,.3)):s}return[L([-1,0],[-.35,.7],[1,-.8])]},
+heart(){const k=R();if(k<.6)return[L([0,-.4],[.5,-1],[1,-.4],[0,1],[-1,-.4],[-.5,-1],[0,-.4])];return[A(-.45,-.45,.5,.5,PI*.75,2*PI),A(.45,-.45,.5,.5,PI,2*PI+PI*.25),L([-.85,-.1],[0,1],[.85,-.1])]},
+star(){const m=pick([7,8,9]);return[L(...Array.from({length:2*m+1},(_,i)=>{const t=i*PI/m,q=i%2?.6:1;return[q*Math.cos(t),q*Math.sin(t)]}))]},
+bubble(){const k=R();if(k<.4){const t=U(1.6,4)*2*PI;return[Array.from({length:70},(_,i)=>[i/70*Math.cos(t*i/70),i/70*Math.sin(t*i/70)])]}if(k<.6)return[A(-.4,.2,.6,.6,0,2*PI),A(.6,-.5,.35,.35,0,2*PI),A(.65,.6,.22,.22,0,2*PI,10)];if(k<.8)return[A(0,0,1,1,0,2*PI),A(-.35,-.3,.08,.08,0,2*PI,8),A(.35,-.3,.08,.08,0,2*PI,8),A(0,.1,.5,.45,.3,PI-.3)];return[A(0,0,1,1,U(0,6),0).slice(0,1).concat(A(0,0,1,1,.4,PI*2*U(.7,.9)))]},
+cloud(){const k=R();if(k<.55){const m=pick([12,18,26,40]);return[blob(m,U(.3,.9)).map(([x,y])=>[x,y*U(.6,.65)])]}if(k<.8){const m=pick([3,4]);const o=[];for(let i=0;i<m;i++){const x=-1+2*(i+.5)/m;o.push(A(x,-.1,1.15/m,U(.4,.7),PI,2*PI,12))}o.push(L([-1,-.05],[-.9,.3],[.9,.3],[1,-.05]));return o}return[A(-.45,.1,.5,.4,0,2*PI),A(.4,.1,.5,.4,0,2*PI),A(0,-.25,.5,.45,0,2*PI)]},
+key(){const s=C.key();return s.slice(0,2)},
+ladder(){const w=U(.3,.6),m=pick([2,3]);return[L([-w,-1],[-w*.95,1]),L([w,-1],[w*.95,1]),...Array.from({length:m},(_,i)=>L([-w,-.6+1.2*i/(m-1)],[w,-.6+1.2*i/(m-1)]))]},
+moon(){const a=U(.7,1.1),s=[A(0,0,1,1,PI*.5,PI*1.5),B([0,-1],[-.5*a,-.5],[-.5*a,.5],[0,1])];return rot(P(.5)?s.map(mir):s,U(-.3,.3))},
+sun(){const m=pick([5,6,8]),s=[A(0,.6,.55,.55,PI,2*PI)];if(P(.5))return[A(0,0,.75,.75,0,2*PI),...Array.from({length:m},(_,i)=>{const t=i*2*PI/m;return L([.75*Math.cos(t),.75*Math.sin(t)],[Math.cos(t),Math.sin(t)])})];s.push(L([-1,.6],[1,.6]));for(let i=0;i<m;i++){const t=PI+PI*(i+.5)/m;s.push(L([.68*Math.cos(t),.6+.68*Math.sin(t)],[Math.cos(t),.6+Math.sin(t)]))}return s},
+snowflake(){const m=pick([3,3,4,4,5]);return Array.from({length:m},(_,i)=>{const t=i*PI/m+.1;return L([Math.cos(t),Math.sin(t)],[-Math.cos(t),-Math.sin(t)])})},
+fish(){const s=[A(-.25,0,.7,U(.35,.6),0,2*PI),L([.42,0],[1,-.45]),L([.42,0],[1,.45])];return P(.5)?s.map(mir):s},
+flower(){const m=pick([4,5,6]);return[...Array.from({length:m},(_,i)=>{const t=i*2*PI/m-PI/2;return A(.42*Math.cos(t),-.45+.42*Math.sin(t),.24,.24,0,2*PI,12)}),L([0,.1],[0,1])]},
+note(){return[A(-.25,.78,.25,.2,0,2*PI,12),L([0,.78],[0,-1]),L([0,-1],[.45,-.8])]},
+boat(){const w=U(.8,1);return[L([-w,.4],[w,.4],[w*.55,.95],[-w*.55,.95],[-w,.4]),L([0,.4],[0,-1],[.65,.2],[0,.2])]},
+hammer(){return rot([L([0,-.9],[0,1]),L([-.6,-.9],[.6,-.9]),...(P(.5)?[L([-.6,-.75],[.6,-.75])]:[])],pick([0,0,.5,-.5]))},
+umbrella(){const k=R();if(k<.4)return[A(0,0,1,U(.6,1),PI,2*PI),L([-1,0],[1,0]),L([0,0],[0,1])];if(k<.7)return[A(0,0,1,U(.6,1),PI,2*PI),L([0,-.6],[0,1])];if(k<.85)return[A(0,.4,1,1,PI,2*PI),L([-1,.4],[1,.4])];return[L([-1,0],[0,-.9],[1,0],[-1,0]),L([0,0],[0,.8]),A(.15,.8,.15,.15,PI,0,8)]}
+};
+// what hurried fingers do to a drawing
+function messy(s){
+  if(P(.14)&&s.length>1)s=s.filter((_,i)=>i!==s.length-1);                                   // forgot a bit
+  if(P(.16))s=s.concat(s.map(q=>q.map(([x,y])=>[x*U(.985,1.015)+.035,y+.03])));                 // drawn over twice
+  if(P(.1)){const n=pick([1,1,2]);for(let i=0;i<n;i++){const x=U(-.9,.9),y=U(-.9,.9);s=s.concat([L([x,y],[x+U(-.3,.3),y+U(-.3,.3)])])}} // stray marks
+  if(P(.1)){const n=pick([5,7,9]),o=[];for(let i=0;i<n;i++){const y=-.55+i/n*1.1;o.push([-.45,y],[.45,y+.06])}s=s.concat([L(...o)])}    // shaded in
+  if(P(.16)){const k=pick([3,4,5]);s=s.map(q=>q.length>12?q.filter((_,i)=>i%k===0||i===q.length-1):q)} // quick, corner to corner
+  if(P(.16))s=s.map(q=>{if(q.length<9)return q;const o=[q[0]];for(let i=1;i<q.length;i++){const l=o[i-1];o.push([l[0]+(q[i][0]-l[0])*.45,l[1]+(q[i][1]-l[1])*.45])}return o}); // rounded corners
+  if(P(.12))s=s.map(q=>{const m=Math.max(3,Math.round(q.length*U(.72,.95)));return P(.5)?q.slice(0,m):q.slice(q.length-m)});           // stopped early
+  return s}
 function rot(s,a){const c=Math.cos(a),d=Math.sin(a);return s.map(q=>q.map(([x,y])=>[x*c-y*d,x*d+y*c]))}
 function aug(s,name){
-  const lvl=U(.25,1.25),a=U(-.16,.16)*lvl,sh=U(-.15,.15)*lvl,ax=Math.exp(U(-.26,.26)),c=Math.cos(a),d=Math.sin(a);
+  const lvl=U(.2,1)**1.4*2.1,a=U(-.18,.18)*Math.min(lvl,1.5),sh=U(-.15,.15)*lvl,ax=Math.exp(U(-.34,.34)),c=Math.cos(a),d=Math.sin(a);
   const w=Array.from({length:3},()=>[U(.8,3.6),U(.8,3.6),U(0,6),U(-.075,.075)*lvl,U(-.075,.075)*lvl]);
   return s.map(q=>{
     if(q.length>9){ if(P(.3)){const m=Math.floor(q.length*U(0,.09));q=P(.5)?q.slice(m):q.slice(0,q.length-m)} }
@@ -95,5 +121,5 @@ function aug(s,name){
       for(const [kx,ky,ph,m1,m2] of w){X+=m1*Math.sin(kx*x+ky*y+ph);Y+=m2*Math.cos(kx*y-ky*x+ph)}
       return[X+ox+j*Math.sin(f*i/n*6+p)+U(-1,1)*j*.6,Y+oy+j*Math.cos(f*i/n*5+p)+U(-1,1)*j*.6]})})}
 const names=Object.keys(C),X=Buffer.alloc(n*N*N),Y=Buffer.alloc(n);
-for(let i=0;i<n;i++){let c=i%(names.length+3);if(c>=names.length)c=[0,0,10][c-names.length];const im=raster(aug(C[names[c]](),names[c]),U(.75,1.4));for(let k=0;k<N*N;k++)X[i*N*N+k]=im[k]*255;Y[i]=c}
+for(let i=0;i<n;i++){let c=i%(names.length+1);if(c>=names.length)c=0;const k=names[c],base=P(.2)?LOOSE[k]():C[k]();const im=raster(aug(P(.6)?messy(base):base),U(.75,1.5));for(let j=0;j<N*N;j++)X[i*N*N+j]=im[j]*255;Y[i]=c}
 fs.writeFileSync(out+'.x',X);fs.writeFileSync(out+'.y',Y);fs.writeFileSync('names.json',JSON.stringify(names));

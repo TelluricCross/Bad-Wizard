@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Bad Wizard</title>
-<meta name="claude:search" content="Bad Wizard is a drawing puzzle game. A red dragon is about to roast a knight in a sunny valley with a castle and waterfall, and the player draws a spell with a finger to protect him. A small neural network inside the page works out what was drawn and casts it, so a neat shield blocks the fire and anything else goes wrong in its own way. Toy-box cartoon look with wooden planks and gold buttons. Similar to doodle recognition and spell drawing games.">
+<meta name="claude:search" content="Bad Wizard is a drawing puzzle game with 51 fantasy levels. In each one something is going wrong, such as a dragon, a haunted graveyard or a grumpy ogre, and the player draws a spell with a finger to fix it. A small neural network inside the page guesses which of 20 spells was drawn, casts it, and a snarky spellbook comments. Toy-box cartoon look with wooden planks and gold buttons. Similar to doodle recognition and spell drawing games.">
 <meta name="theme-color" content="#0f2a3d">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icons/icon-192.png" type="image/png">
@@ -30,13 +30,14 @@ button:focus-visible{outline:3px solid #fff;outline-offset:2px}
 .stage{position:relative;overflow:hidden;background:#4b9fd6}
 #scene{position:absolute;inset:0;width:100%;height:100%;display:block}
 .bar{position:absolute;inset:0 0 auto;display:flex;align-items:flex-start;gap:8px;padding:max(10px,env(safe-area-inset-top)) max(12px,env(safe-area-inset-right)) 0 max(12px,env(safe-area-inset-left));pointer-events:none}
-.bar h1{font-size:clamp(28px,7.5vmin,44px);color:var(--gold);margin-right:auto;text-shadow:0 2px 0 #a5641c,0 4px 0 #7a430f,0 6px 12px rgba(0,20,40,.55)}
+.bar h1{font-size:clamp(28px,7.5vmin,44px);color:var(--gold);text-shadow:0 2px 0 #a5641c,0 4px 0 #7a430f,0 6px 12px rgba(0,20,40,.55)}
+.ttl{margin-right:auto}.ttl p{margin:5px 0 0;font:400 17px/1.1 "Lilita One",Nunito,sans-serif;color:#fff;text-shadow:0 2px 3px rgba(0,20,40,.8),0 0 8px rgba(0,20,40,.5)}
 .chip{pointer-events:auto;background:var(--deep);border:2px solid #24506c;border-radius:999px;padding:6px 13px;font-weight:800;font-size:14px;min-height:38px;display:flex;align-items:center;white-space:nowrap}
 button.chip{min-height:44px;margin-top:-3px}
 </style>
 <section class="stage">
-  <canvas id="scene" aria-label="A red dragon on a pile of gold faces a small knight. A wizard stands behind the knight."></canvas>
-  <header class="bar"><h1>Bad Wizard</h1><span class="chip">Stage 1</span><button class="chip" id="snd" aria-pressed="true">Sound on</button></header>
+  <canvas id="scene" aria-label="The scene: trouble on the left, someone who needs help on the right, and the wizard behind them."></canvas>
+  <header class="bar"><div class="ttl"><h1>Bad Wizard</h1><p id="lvName"></p></div><button class="chip" id="lvBtn">Level 1</button><button class="chip" id="snd" aria-pressed="true">Sound on</button></header>
 </section>
 <style>
 .housing{background:repeating-linear-gradient(0deg,var(--plank) 0 34px,#b97b3e 34px 36px);padding:9px max(9px,env(safe-area-inset-right)) max(9px,env(safe-area-inset-bottom)) max(9px,env(safe-area-inset-left));box-shadow:0 -5px 0 #8e5a2b,0 -12px 22px rgba(0,20,40,.35);position:relative;display:flex}
@@ -56,31 +57,41 @@ button.chip{min-height:44px;margin-top:-3px}
 .top h2{font-size:clamp(23px,6.4vw,30px);color:var(--gold)}.top p{margin:4px 0 0;font-size:14px;color:var(--mute)}
 .stars{font:400 25px/1 "Lilita One",sans-serif;letter-spacing:2px;color:#35596f}.stars i{font-style:normal;color:var(--gold)}
 .rows{display:grid;gap:5px}
-.r{display:grid;grid-template-columns:92px 1fr 42px;gap:12px;align-items:center;font-size:14px;font-weight:800}.r>span:last-child{text-align:right}
+.r{display:grid;grid-template-columns:96px 1fr 42px;gap:12px;align-items:center;font-size:14px;font-weight:800}.r>span:last-child{text-align:right}
 .r div{height:13px;border-radius:7px;background:#1b4460;overflow:hidden}.r div i{display:block;height:100%;border-radius:7px;background:linear-gradient(#ffd75e,#f5a623)}.r:not(:first-child) div i{background:#4f9fce}
 .tip{margin:0;font-size:15px}
+.tools .side{padding-inline:18px}
+.map{flex:1;overflow-y:auto;display:flex;flex-direction:column;gap:9px}.map header{display:flex;align-items:center;gap:10px;position:sticky;top:0;background:var(--deep);padding-bottom:6px}.map h2{font-size:23px;color:var(--gold);margin-right:auto}.map header b{color:var(--gold);white-space:nowrap}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(104px,1fr));gap:7px}.grid button{background:var(--panel);border:2px solid #2c5c7a;border-radius:11px;padding:6px 7px;min-height:76px;display:grid;align-content:space-between;text-align:left;font-size:13px;line-height:1.15;font-weight:800}.grid button b{font:400 19px/1 "Lilita One",sans-serif;color:#ffe9a8}.grid button.on{border-color:var(--gold)}.grid button.won{background:#1d4a3f;border-color:#3f8a6a}.grid .s{color:#35596f;font-size:15px;letter-spacing:1px}.grid .s i{font-style:normal;color:var(--gold)}
+.notes{font-size:14px;color:var(--mute)}.notes h3{margin:8px 0 2px;color:var(--ink);font-size:15px}.notes ul{margin:0;padding-left:18px}.linkb{background:none;border:0;padding:8px 0;min-height:44px;color:var(--mute);text-decoration:underline;font-size:14px;text-align:left}
+.updbar{position:fixed;left:50%;top:calc(84px + env(safe-area-inset-top,0px));transform:translateX(-50%);z-index:90;background:linear-gradient(#ffe066,#f0a81c);color:#3a2300;border:3px solid #fff4c2;border-radius:16px;font:800 17px Nunito,sans-serif;padding:12px 20px;box-shadow:0 4px 0 #8a5a00,0 8px 24px rgba(0,0,0,.45);white-space:nowrap}.updbar b{text-decoration:underline}
 .found{margin:auto 0 0;font-size:14px;color:var(--mute)}
 @media (min-aspect-ratio:1/1){.app{grid-template:minmax(0,1fr)/minmax(0,1.32fr) minmax(300px,1fr)}.housing{box-shadow:-5px 0 0 #8e5a2b,-12px 0 22px rgba(0,20,40,.35)}}
 @media (max-height:430px){.say{font-size:14px;padding:5px 10px}#seen{width:70px;height:70px}.tb{min-height:44px}.res,.draw{gap:6px}.r{font-size:13px}}
 </style>
 <section class="housing"><div class="inner">
   <p class="say" id="say" aria-live="polite"><b>Spellbook:</b> <span id="sayT">That dragon is about to roast the knight. Draw something that will save him.</span></p>
+  <div class="map" id="map" hidden><header><h2>Choose a level</h2><b id="total"></b><button class="tb" id="mapX">Close</button></header><div class="grid" id="grid"></div><button class="linkb" id="newsB" aria-expanded="false"></button><div class="notes" id="news" hidden></div></div>
   <div class="draw" id="draw">
     <div class="pad"><canvas id="pad" aria-label="Draw your spell here"></canvas></div>
     <div class="tools"><button class="tb" id="undo">Undo</button><button class="tb" id="clear">Clear</button><button class="tb" id="hint">Hint</button><button class="big" id="cast">Cast!</button></div>
   </div>
   <div class="res" id="res" hidden>
-    <div class="top"><canvas id="seen" width="32" height="32" aria-label="Your drawing as the spellbook sees it"></canvas><div><div class="stars" id="stars"></div><h2 id="rt"></h2><p>What the spellbook saw</p></div></div>
+    <div class="top"><canvas id="seen" width="32" height="32" aria-label="Your drawing as the spellbook sees it"></canvas><div><div class="stars" id="stars"></div><h2 id="rt"></h2><p id="rs">What the spellbook saw</p></div></div>
     <div class="rows" id="rows"></div>
     <p class="tip" id="tip"></p>
     <p class="found" id="found"></p>
-    <div class="tools"><button class="big" id="again">Try again</button></div>
+    <div class="tools"><button class="tb side" id="side">Skip</button><button class="big" id="again">Try again</button></div>
   </div>
 </div></section>
 </div>
+<script src="js/patchnotes.js"></script>
 <script src="js/net.js"></script>
 <script src="js/recog.js"></script>
 <script src="js/art.js"></script>
+<script src="js/foes.js"></script>
+<script src="js/worlds.js"></script>
+<script src="js/levels.js"></script>
 <script src="js/game.js"></script>
 </body>
 </html>

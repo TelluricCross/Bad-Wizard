@@ -39,12 +39,19 @@ const Brain = typeof NET === 'undefined' ? null : (() => {
   };
   const dense = (x, W, B) => { const n = B.length, o = Float32Array.from(B); for (let i = 0; i < x.length; i++) if (x[i]) for (let j = 0; j < n; j++) o[j] += x[i] * W[i * n + j]; return o; };
   return im => {
-    let x = conv(im, 32, 1, w.a, w.ab, 5, 12, 2); x = conv(x, 16, 12, w.b, w.bb, 3, 24, 1); x = conv(x, 8, 24, w.c, w.cb, 3, 32, 1);
+    let x = conv(im, 32, 1, w.a, w.ab, 5, w.ab.length, 2); x = conv(x, 16, w.ab.length, w.b, w.bb, 3, w.bb.length, 1); x = conv(x, 8, w.bb.length, w.c, w.cb, 3, w.cb.length, 1);
     x = dense(x, w.d, w.db).map(v => Math.max(0, v)); x = dense(x, w.e, w.eb);
     const m = Math.max(...x), e = Array.from(x, v => Math.exp(v - m)), t = e.reduce((a, b) => a + b);
     return e.map((v, i) => ({ name: NET.names[i], p: v / t })).sort((a, b) => b.p - a.p);
   };
 })();
+
+/* ---------- look at the drawing a few different ways before deciding ---------- */
+const Look = strokes => {
+  const views = [[0, 1, 1.05], [.13, 1, 1.05], [-.13, 1, 1.05], [0, 1.14, 1.3], [0, .88, .85]], sum = {};
+  for (const [a, sx, r] of views) { const c = Math.cos(a), d = Math.sin(a); for (const q of Brain(raster(strokes.map(s => s.map(([x, y]) => [(x * c - y * d) * sx, x * d + y * c])), r))) sum[q.name] = (sum[q.name] || 0) + q.p / views.length; }
+  return Object.entries(sum).map(([name, p]) => ({ name, p })).sort((a, b) => b.p - a.p);
+};
 
 /* ---------- how well is the shield drawn? closed outline, good shape, even sides ---------- */
 const Form = (() => {
@@ -85,4 +92,35 @@ const Form = (() => {
     return { closed, shape: ramp(shape, .66, .93), even: ramp(iou(m, mir), .62, .94) * (closed || .4) };
   };
 })();
-if (typeof module !== 'undefined') Object.assign(module.exports, { Brain, Form });
+
+
+/* ---------- tidy examples of every spell: the hint outline, and what neatness is measured against ---------- */
+const TIDY = (() => {
+  const P = Math.PI, A = (x, y, rx, ry, a, b, m = 28) => Array.from({ length: m + 1 }, (_, i) => { const t = a + (b - a) * i / m; return [x + rx * Math.cos(t), y + ry * Math.sin(t)]; }), O = (x, y, r, q = r) => A(x, y, r, q, 0, 2 * P);
+  const B = (a, b, c, d) => Array.from({ length: 15 }, (_, i) => { const t = i / 14, u = 1 - t; return [0, 1].map(k => u * u * u * a[k] + 3 * u * u * t * b[k] + 3 * u * t * t * c[k] + t * t * t * d[k]); }), mir = s => s.map(([x, y]) => [-x, y]);
+  const drop = B([0, -1], [.1, -.6], [.65, -.1], [.65, .35]).concat(B([.65, .35], [.65, .8], [.35, 1], [0, 1])), hrt = B([0, -.5], [.15, -1.1], [1, -1.15], [.98, -.3]).concat(B([.98, -.3], [.95, .2], [.4, .6], [0, .98])), sh = [[0, -.95], [.8, -.95]].concat(B([.8, -.95], [.82, 0], [.7, .6], [0, 1]));
+  const star = (m, r) => Array.from({ length: 2 * m + 1 }, (_, i) => { const t = -P / 2 + i * P / m, q = i % 2 ? r : 1; return [q * Math.cos(t), q * Math.sin(t)]; }), rays = (m, a, b) => Array.from({ length: m }, (_, i) => { const t = i * 2 * P / m; return [[a * Math.cos(t), a * Math.sin(t)], [b * Math.cos(t), b * Math.sin(t)]]; });
+  const cl = (() => { const c = Array.from({ length: 6 }, (_, i) => [Math.cos(P + P * i / 5), Math.sin(P + P * i / 5) * .55 + .2]), o = []; for (let i = 0; i < 5; i++) { const a = c[i], b = c[i + 1], x = (a[0] + b[0]) / 2, y = (a[1] + b[1]) / 2, r = Math.hypot(b[0] - a[0], b[1] - a[1]) / 2, q = Math.atan2(a[1] - y, a[0] - x); o.push(...A(x, y, r, r, q, q + P, 10)); } return o; })();
+  const flake = (m, b) => { const s = []; for (let i = 0; i < 2 * m; i++) { const a = P / 2 + i * P / m, c = Math.cos(a), d = Math.sin(a); s.push([[0, 0], [c, d]]); if (b) for (const w of [-.75, .75]) s.push([[.6 * c, .6 * d], [.6 * c + .28 * Math.cos(a + w), .6 * d + .28 * Math.sin(a + w)]]); } return s; };
+  const petals = (m, cy, st) => [O(0, cy, .18), ...Array.from({ length: m }, (_, i) => { const a = i * 2 * P / m - P / 2; return O(0, 0, .19, .15).map(([x, y]) => { x += .36; return [x * Math.cos(a) - y * Math.sin(a), x * Math.sin(a) + y * Math.cos(a) + cy]; }); }), ...(st ? [[[0, .02], [0, 1]], B([0, .75], [.2, .35], [.5, .35], [.55, .38]).concat(B([.55, .38], [.45, .68], [.2, .8], [0, .75]))] : [])];
+  return {
+    shield: [[sh, mir(sh)]], sword: [[[[-.12, .45], [-.12, -.78], [0, -1], [.12, -.78], [.12, .45]], [[-.4, .45], [.4, .45]], [[0, .45], [0, 1]]], [[[0, -1], [0, 1]], [[-.35, .45], [.35, .45]]]],
+    flame: [[B([0, 1], [-1, 1], [-.85, .1], [-.42, -.3]).concat(B([-.42, -.3], [-.4, 0], [-.15, .05], [-.18, -.15]), B([-.18, -.15], [-.25, -.6], [.05, -.7], [.1, -1]), B([.1, -1], [.2, -.5], [.72, -.25], [.72, .3]), B([.72, .3], [.75, .8], [.4, 1], [0, 1]))], [[[-.7, .7], [-.8, 0], [-.5, -.5], [-.3, 0], [0, -1], [.3, 0], [.5, -.5], [.8, 0], [.7, .7]], B([.7, .7], [.4, 1.05], [-.4, 1.05], [-.7, .7])]],
+    water: [[drop, mir(drop)], [-.45, 0, .45].map(o => Array.from({ length: 30 }, (_, i) => [-1 + i / 14.5, o + .16 * Math.sin(i / 29 * P * 4)]))], lightning: [[[[.25, -1], [-.45, .12], [-.02, .1], [-.3, 1], [.5, -.2], [.08, -.18], [.55, -1], [.25, -1]]], [[[.2, -1], [-.4, 0], [.35, -.1], [-.3, 1]]]],
+    heart: [[hrt, mir(hrt)]], star: [[star(5, .42)], [[0, 2, 4, 1, 3, 0].map(i => [Math.cos(-P / 2 + i * .4 * P), Math.sin(-P / 2 + i * .4 * P)])], [star(4, .4)], [star(6, .55)]], bubble: [[O(0, 0, .95), A(0, 0, .66, .66, P * 1.08, P * 1.38, 8)], [O(0, 0, .95)]], cloud: [[cl, [[-1, .2], [1, .2]]], [A(0, 0, 1, .55, 0, 2 * P, 60).map(([x, y], i) => { const k = 1 + .13 * Math.abs(Math.sin(i / 60 * P * 7)); return [x * k, y * k]; })]],
+    umbrella: [[A(0, 0, 1, .85, P, 2 * P), A(-.67, 0, .33, .13, P, 2 * P, 8), A(0, 0, .33, .13, P, 2 * P, 8), A(.67, 0, .33, .13, P, 2 * P, 8), [[0, -.1], [0, .82]], A(.15, .82, .15, .15, P, 0, 8)], [A(0, 0, 1, .85, P, 2 * P), [[-1, 0], [1, 0]], [[0, 0], [0, 1]]]],
+    key: [[O(0, -.66, .33), [[0, -.33], [0, 1]], [[0, 1], [.32, 1]], [[0, .7], [.26, .7]]]], ladder: [[[[-.42, -1], [-.42, 1]], [[.42, -1], [.42, 1]], ...[-.7, -.35, 0, .35, .7].map(y => [[-.42, y], [.42, y]])], [[[-.42, -1], [-.42, 1]], [[.42, -1], [.42, 1]], ...[-.5, 0, .5].map(y => [[-.42, y], [.42, y]])]],
+    moon: [[A(0, 0, 1, 1, 1.1, 2 * P - 1.1, 34), B([.45, -.89], [-.5, -.5], [-.5, .5], [.45, .89])]], sun: [[O(0, 0, .5), ...rays(8, .64, 1)], [O(0, 0, .5), ...rays(12, .6, 1)], [O(0, 0, .5), ...rays(6, .6, 1)]], snowflake: [flake(3, 1), flake(3, 0), flake(4, 0), flake(4, 1)],
+    fish: [[B([.55, 0], [.1, -.75], [-.7, -.7], [-1, 0]).concat(B([-1, 0], [-.7, .7], [.1, .75], [.55, 0])), [[.55, 0], [1, -.42], [1, .42], [.55, 0]], O(-.6, -.1, .07)]], flower: [petals(6, -.45, 1), petals(5, -.45, 1), petals(8, -.45, 1), petals(6, 0, 0).map(s => s.map(([x, y]) => [x * 1.8, y * 1.8]))],
+    note: [[O(-.2, .78, .27, .18), [[.05, .75], [.05, -1]], B([.05, -1], [.15, -.6], [.6, -.5], [.4, 0])], [O(-.55, .78, .25, .17), O(.55, .65, .25, .17), [[-.32, .76], [-.32, -.7]], [[.78, .62], [.78, -.85]], [[-.32, -.7], [.78, -.85]]]], boat: [[[[-.95, .4], [.95, .4], [.55, .95], [-.55, .95], [-.95, .4]], [[0, .4], [0, -1]], [[.04, -.95], [.7, .25], [.04, .25]], [[-.04, -.75], [-.55, .25], [-.04, .25]]], [[[-.95, .4], [.95, .4], [.55, .95], [-.55, .95], [-.95, .4]], [[0, .4], [0, -1]], [[.04, -.95], [.7, .25], [.04, .25]]]],
+    hammer: [[[[-.65, -1], [.65, -1], [.65, -.5], [-.65, -.5], [-.65, -1]], [[-.09, -.5], [-.09, 1], [.09, 1], [.09, -.5]]], [[[-.65, -1], [.65, -1], [.65, -.5], [-.65, -.5], [-.65, -1]], [[0, -.5], [0, 1]]]]
+  };
+})();
+const Neat = (() => { // average distance between the drawing and the closest tidy example, any way round
+  const pts = (s, n = 130) => { const L = s.map(q => q.reduce((a, p, i) => i ? a + Math.hypot(p[0] - q[i - 1][0], p[1] - q[i - 1][1]) : 0, 0)), T = L.reduce((a, b) => a + b, 0) || 1, st = T / n, o = []; for (const q of s) { let left = 0; o.push(q[0]); for (let i = 1; i < q.length; i++) { const d = Math.hypot(q[i][0] - q[i - 1][0], q[i][1] - q[i - 1][1]); while (left + st <= d) { left += st; const t = left / d; o.push([q[i - 1][0] + (q[i][0] - q[i - 1][0]) * t, q[i - 1][1] + (q[i][1] - q[i - 1][1]) * t]); } left -= d; } } return o; };
+  const fit = (p, asp) => { let a = [1e9, 1e9, -1e9, -1e9]; for (const [x, y] of p) a = [Math.min(a[0], x), Math.min(a[1], y), Math.max(a[2], x), Math.max(a[3], y)]; const w = a[2] - a[0] || .01, h = a[3] - a[1] || .01, k = 2 / Math.max(w, h), q = asp ? Math.max(.74, Math.min(1.35, asp / (w / h))) : 1, sx = k * (q > 1 ? 1 : q), sy = k / (q > 1 ? q : 1); return [p.map(([x, y]) => [(x - (a[0] + a[2]) / 2) * sx, (y - (a[1] + a[3]) / 2) * sy]), w / h]; };
+  const near = (p, q) => { let s = 0; for (const [x, y] of p) { let m = 9; for (const [a, b] of q) { const d = (a - x) ** 2 + (b - y) ** 2; if (d < m) m = d; } s += Math.min(.5, Math.sqrt(m)); } return s / p.length; };
+  const TURN = { sword: 16, key: 16, hammer: 16, snowflake: 8, sun: 4, ladder: 3, moon: 5, fish: 3, lightning: 3 };
+  return (strokes, name) => { const [d, asp] = fit(pts(strokes)); let best = 9; for (const T of TIDY[name]) { const n = TURN[name] || 1, full = n > 7; for (let i = 0; i < n; i++) { const a = full ? i * 2 * Math.PI / n : (i - (n - 1) / 2) * .22, c = Math.cos(a), s = Math.sin(a); for (const f of [1, -1]) { const [q] = fit(pts(T.map(k => k.map(([x, y]) => [f * x * c - y * s, f * x * s + y * c]))), asp); best = Math.min(best, near(d, q) + near(q, d)); } } } return Math.max(0, Math.min(1, (.34 - best) / .22)); };
+})();
+if (typeof module !== 'undefined') Object.assign(module.exports, { Brain, Form, Look, Neat, TIDY });
