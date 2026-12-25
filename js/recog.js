@@ -1,6 +1,7 @@
 // Shared by the game and the trainer: turns pen strokes into the picture the network sees.
 const N = 32;
-function raster(strokes, rad = 1.05) {
+const PEN = .65; // how thick a line the network was taught on
+function raster(strokes, rad = PEN) {
   let x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9;
   for (const s of strokes) for (const [x, y] of s) { x0 = Math.min(x0, x); x1 = Math.max(x1, x); y0 = Math.min(y0, y); y1 = Math.max(y1, y); }
   const k = 26 / Math.max(x1 - x0, y1 - y0, 1e-6), cx = (x0 + x1) / 2, cy = (y0 + y1) / 2, im = new Float32Array(N * N);
@@ -22,37 +23,36 @@ function raster(strokes, rad = 1.05) {
 }
 if (typeof module !== 'undefined') module.exports = { raster, N };
 
-/* ---------- the network: three small convolutions, then two dense layers ---------- */
-const Brain = typeof NET === 'undefined' ? null : (() => {
-  const w = {};
-  for (const [n, [s, b]] of Object.entries(NET.w)) { const r = atob(b), a = new Float32Array(r.length); for (let i = 0; i < r.length; i++) a[i] = (r.charCodeAt(i) << 24 >> 24) * s; w[n] = a; }
-  const conv = (x, S, ci, W, B, ks, co, pad) => { // stride 2, relu
-    const T = S >> 1, o = new Float32Array(T * T * co);
-    for (let y = 0; y < T; y++) for (let q = 0; q < T; q++) for (let c = 0; c < co; c++) {
-      let v = B[c];
-      for (let j = 0; j < ks; j++) { const yy = y * 2 + j - pad; if (yy < 0 || yy >= S) continue;
-        for (let i = 0; i < ks; i++) { const xx = q * 2 + i - pad; if (xx < 0 || xx >= S) continue;
-          for (let d = 0; d < ci; d++) v += x[(yy * S + xx) * ci + d] * W[((j * ks + i) * ci + d) * co + c]; } }
-      o[(y * T + q) * co + c] = v > 0 ? v : 0;
-    }
-    return o;
+/* ---------- the network: six convolutions, then two dense layers ---------- it arrives on its own (js/net.js), a moment after the menu */
+let Brain = null;
+function wake(NET) {
+  const bytes = b => { const r = atob(b), a = new Uint8Array(r.length); for (let i = 0; i < r.length; i++) a[i] = r.charCodeAt(i); return a; };
+  const Q = new Int8Array(bytes(NET.w).buffer), F = new Float32Array(bytes(NET.f).buffer); let q = 0, f = 0;
+  const layers = NET.l.map(([ks, st, ci, co]) => { const n = ks * ks * ci * co, W = new Float32Array(n); for (let i = 0; i < n; i++) W[i] = Q[q + i] * F[f + i % co]; q += n; f += co; const B = F.slice(f, f + co); f += co; return { ks, st, ci, co, W, B }; });
+  const conv = (x, S, { ks, st, ci, co, W, B }) => { // each lit input pushes its share to the outputs around it; empty paper costs nothing
+    const T = S / st, o = new Float32Array(T * T * co), pad = ks >> 1; for (let i = 0; i < T * T; i++) o.set(B, i * co);
+    for (let y = 0; y < S; y++) for (let X = 0; X < S; X++) for (let j = 0; j < ks; j++) { const a = y - j + pad; if (a < 0 || a % st) continue; const oy = a / st; if (oy >= T) continue;
+      for (let i = 0; i < ks; i++) { const b = X - i + pad; if (b < 0 || b % st) continue; const ox = b / st; if (ox >= T) continue; const O = (oy * T + ox) * co, w0 = (j * ks + i) * ci * co;
+        for (let d = 0; d < ci; d++) { const v = x[(y * S + X) * ci + d]; if (v <= 0) continue; const w = w0 + d * co; for (let c = 0; c < co; c++) o[O + c] += v * W[w + c]; } } }
+    return o; // negatives are skipped by whoever reads it next
   };
-  const dense = (x, W, B) => { const n = B.length, o = Float32Array.from(B); for (let i = 0; i < x.length; i++) if (x[i]) for (let j = 0; j < n; j++) o[j] += x[i] * W[i * n + j]; return o; };
-  return im => {
-    let x = conv(im, 32, 1, w.a, w.ab, 5, w.ab.length, 2); x = conv(x, 16, w.ab.length, w.b, w.bb, 3, w.bb.length, 1); x = conv(x, 8, w.bb.length, w.c, w.cb, 3, w.cb.length, 1);
-    x = dense(x, w.d, w.db).map(v => Math.max(0, v)); Look.feel = x; x = dense(x, w.e, w.eb);
-    const m = Math.max(...x), e = Array.from(x, v => Math.exp(v - m)), t = e.reduce((a, b) => a + b);
-    return e.map((v, i) => ({ name: NET.names[i], p: v / t })).sort((a, b) => b.p - a.p);
+  const dense = (x, { W, B, co }) => { const o = Float32Array.from(B); for (let i = 0; i < x.length; i++) { const v = x[i]; if (v > 0) for (let j = 0, w = i * co; j < co; j++) o[j] += v * W[w + j]; } return o; };
+  Brain = im => {
+    let x = im, S = 32; for (const l of layers.slice(0, -2)) { x = conv(x, S, l); S /= l.st; }
+    x = dense(x, layers[layers.length - 2]).map(v => Math.max(0, v)); Look.feel = x; x = dense(x, layers[layers.length - 1]);
+    let m = -1e9; for (const v of x) m = Math.max(m, v); const e = Array.from(x, v => Math.exp(v - m)), t = e.reduce((a, b) => a + b);
+    return e.map((v, i) => ({ name: NET.names[i], p: v / t }));
   };
-})();
+}
+if (typeof window !== 'undefined') { if (window.NET) wake(window.NET); else window.wakeBrain = () => wake(window.NET); }
 
 /* ---------- look at the drawing a few different ways before deciding ---------- */
 const unit = v => { const n = Math.hypot(...v) || 1; return Array.from(v, x => x / n); };
 const Look = strokes => {
-  const views = [[0, 1, 1.05], [.13, 1, 1.05], [-.13, 1, 1.05], [0, 1.14, 1.3], [0, .88, .85]], sum = {};
-  for (const [a, sx, r] of views) { const c = Math.cos(a), d = Math.sin(a); for (const q of Brain(raster(strokes.map(s => s.map(([x, y]) => [(x * c - y * d) * sx, x * d + y * c])), r))) sum[q.name] = (sum[q.name] || 0) + q.p / views.length; }
+  const views = [[0, 1, PEN], [.12, 1, PEN], [-.12, 1, PEN + .15]], sum = {}; let feel = null;
+  for (const [a, sx, r] of views) { const c = Math.cos(a), d = Math.sin(a); for (const q of Brain(raster(strokes.map(s => s.map(([x, y]) => [(x * c - y * d) * sx, x * d + y * c])), r))) sum[q.name] = (sum[q.name] || 0) + q.p / views.length; feel = feel || Look.feel; }
   // what this player has taught it: if a drawing feels like one they corrected before, lean hard towards that answer
-  Brain(raster(strokes)); const me = Look.sense = unit(Look.feel); let best = null, near = 0; for (const m of Look.taught) { let d = 0; for (let i = 0; i < me.length; i++) d += me[i] * m.v[i]; d /= 100; if (d > near) { near = d; best = m.n; } }
+  const me = Look.sense = unit(feel); let best = null, near = 0; for (const m of Look.taught) { let d = 0; if (m.v.length !== me.length) continue; for (let i = 0; i < me.length; i++) d += me[i] * m.v[i]; d /= 100; if (d > near) { near = d; best = m.n; } }
   const w = best ? Math.max(0, Math.min(1, (near - .84) / .1)) * .88 : 0; if (w) { for (const k in sum) sum[k] *= 1 - w; sum[best] = (sum[best] || 0) + w; }
   return Object.entries(sum).map(([name, p]) => ({ name, p })).sort((a, b) => b.p - a.p);
 };
@@ -129,4 +129,4 @@ const Neat = (() => { // average distance between the drawing and the closest ti
   const TURN = { sword: 16, key: 16, hammer: 16, snowflake: 8, sun: 4, ladder: 3, moon: 5, fish: 3, lightning: 3 };
   return (strokes, name) => { const [d, asp] = fit(pts(strokes)); let best = 9; for (const T of TIDY[name]) { const n = TURN[name] || 1, full = n > 7; for (let i = 0; i < n; i++) { const a = full ? i * 2 * Math.PI / n : (i - (n - 1) / 2) * .22, c = Math.cos(a), s = Math.sin(a); for (const f of [1, -1]) { const [q] = fit(pts(T.map(k => k.map(([x, y]) => [f * x * c - y * s, f * x * s + y * c]))), asp); best = Math.min(best, near(d, q) + near(q, d)); } } } return Math.max(0, Math.min(1, (.34 - best) / .22)); };
 })();
-if (typeof module !== 'undefined') Object.assign(module.exports, { Brain, Form, Look, Neat, TIDY });
+if (typeof module !== 'undefined') Object.assign(module.exports, { wake, brain: () => Brain, Form, Look, Neat, TIDY });

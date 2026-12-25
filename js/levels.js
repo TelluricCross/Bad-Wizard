@@ -56,7 +56,7 @@ LEVELS.forEach((l, i) => { l.id = i + 1; });
 
 /* ================= the spellbook's mouth ================= {a} spell, {b} second guess */
 const NAMES = { shield: 'shield', sword: 'sword', flame: 'flame', water: 'water', lightning: 'lightning', heart: 'heart', star: 'star', bubble: 'bubble', cloud: 'rain cloud', umbrella: 'umbrella', key: 'key', ladder: 'ladder', moon: 'moon', sun: 'sun', snowflake: 'snowflake', fish: 'fish', flower: 'flower', note: 'music note', boat: 'boat', hammer: 'hammer' };
-const AN = n => (/^(water|lightning)$/.test(n) ? NAMES[n] : (/^[aeiou]/.test(NAMES[n]) ? 'an ' : 'a ') + NAMES[n]);
+const AN = n => (typeof STUFF !== 'undefined' && STUFF[n]?.a) || (/^(water|lightning)$/.test(n) ? NAMES[n] : (/^[aeiou]/.test(NAMES[n]) ? 'an ' : 'a ') + NAMES[n]);
 const WRONG = {
   shield: [['Well defended', 'Very safe. Also completely beside the point.'], ['A solid effort', 'You blocked something. Not the problem, but something.'], ['Shields up', 'Everyone is now protected from solving this.']],
   sword: [['A very brave sword', 'It melted, bent, or got ignored. Possibly all three.'], ['Stabby', 'Not every problem can be poked. I checked.'], ['En garde', 'You challenged the situation to a duel. The situation won.']],

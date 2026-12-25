@@ -1,32 +1,38 @@
-import numpy as np,jax,jax.numpy as jnp,optax,json,base64,time
-ld=lambda p:(np.fromfile(p+'.x',np.uint8).reshape(-1,32,32,1),np.fromfile(p+'.y',np.uint8))
-X,Y=ld('tr');Xt,Yt=ld('te');names=json.load(open('names.json'));K=len(names)
-r=np.random.default_rng(0)
-def ini(*s):
-    f=np.prod(s[:-1]);return jnp.array(r.normal(0,(2/f)**.5,s),jnp.float32)
-P=dict(a=ini(5,5,1,20),ab=jnp.zeros(20),b=ini(3,3,20,44),bb=jnp.zeros(44),c=ini(3,3,44,72),cb=jnp.zeros(72),d=ini(1152,96),db=jnp.zeros(96),e=ini(96,K)*.3,eb=jnp.zeros(K))
-cv=lambda x,w,b,p:jax.nn.relu(jax.lax.conv_general_dilated(x,w,(2,2),((p,p),(p,p)),dimension_numbers=('NHWC','HWIO','NHWC'))+b)
-def f(P,x,key=None):
-    x=cv(x,P['a'],P['ab'],2);x=cv(x,P['b'],P['bb'],1);x=cv(x,P['c'],P['cb'],1);x=x.reshape(x.shape[0],-1)
-    if key is not None:x=x*jax.random.bernoulli(key,.7,x.shape)/.7
-    x=jax.nn.relu(x@P['d']+P['db']);return x@P['e']+P['eb']
-B=256;E=9;S=len(X)//B
-opt=optax.adamw(optax.cosine_onecycle_schedule(S*E,4e-3),weight_decay=1e-3);O=opt.init(P)
-@jax.jit
-def step(P,O,x,y,k):
-    def l(P):return optax.softmax_cross_entropy(f(P,x,k),optax.smooth_labels(jax.nn.one_hot(y,K),.03)).mean()
-    L,g=jax.value_and_grad(l)(P);u,O=opt.update(g,O,P);return optax.apply_updates(P,u),O,L
-k=jax.random.PRNGKey(0);t=time.time()
-for e in range(E):
-    o=r.permutation(len(X))
-    for i in range(S):
-        j=np.sort(o[i*B:i*B+B]);k,q=jax.random.split(k);P,O,L=step(P,O,X[j].astype(np.float32)/255,Y[j],q)
-    p=np.array(f(P,Xt.astype(np.float32)/255)).argmax(1);print(e,float(L),(p==Yt).mean(),int(time.time()-t),flush=True)
-M=np.zeros((K,K),int);np.add.at(M,(Yt,p),1);print({n:round(M[i,i]/M[i].sum(),3) for i,n in enumerate(names)}); [print(names[i],'->',names[j],M[i,j]) for i in range(K) for j in range(K) if i!=j and M[i,j]>M[i].sum()*.012]
-out={'names':names,'w':{}}
-for n,v in P.items():
-    v=np.array(v);s=float(np.abs(v).max()/127) or 1;q=np.round(v/s).astype(np.int8)
-    P[n]=jnp.array(q*s,jnp.float32);out['w'][n]=[s,base64.b64encode(q.tobytes()).decode()]
-print('int8',(np.array(f(P,Xt.astype(np.float32)/255)).argmax(1)==Yt).mean())
-json.dump(out,open('net.json','w'))
-np.save('ref.npy',np.array(jax.nn.softmax(f(P,Xt[:50].astype(np.float32)/255))))
+import torch,torch.nn.functional as F,numpy as np,json,time,sys,os
+from net import Net
+torch.manual_seed(1);D='data/';K=len(json.load(open('data/names.json')))
+def ld(p):return np.memmap(D+p+'.x',np.uint8,'r').reshape(-1,1024),np.fromfile(D+p+'.y',np.uint16)
+tr=[ld('a'),ld('b')];Xt,Yt=ld('t');EP=float(sys.argv[1]);B=384
+N=sum(len(y) for _,y in tr);S=int(N*EP/B);n=Net(K).to(memory_format=torch.channels_last)
+dec=[p for p in n.parameters() if p.ndim>1];nod=[p for p in n.parameters() if p.ndim<=1]
+o=torch.optim.AdamW([{'params':dec,'weight_decay':2e-2},{'params':nod,'weight_decay':0}],1e-3)
+sc=torch.optim.lr_scheduler.OneCycleLR(o,4e-3,total_steps=S+1,pct_start=.12,div_factor=8,final_div_factor=400)
+ema={k:v.clone() for k,v in n.state_dict().items()}
+def batches():
+    r=np.random.default_rng(0);C=65536
+    while 1:
+        cs=[(f,i) for f in (0,1) for i in range(0,len(tr[f][1])-C//2,C//2)];r.shuffle(cs)
+        for a in range(0,len(cs)-1,2):
+            xs=[];ys=[]
+            for f,i in cs[a:a+2]:xs.append(tr[f][0][i:i+C//2]);ys.append(tr[f][1][i:i+C//2])
+            x=np.concatenate(xs);y=np.concatenate(ys);p=r.permutation(len(x))
+            for j in range(0,len(x)-B+1,B):yield x[p[j:j+B]],y[p[j:j+B]]
+def ev(m):
+    m.eval();c=c5=0
+    with torch.no_grad(),torch.autocast('cpu',torch.bfloat16):
+        for i in range(0,len(Yt),1000):
+            q=m(torch.from_numpy(Xt[i:i+1000].copy()).float().div_(255).view(-1,1,32,32)).float();y=torch.from_numpy(Yt[i:i+1000].astype(np.int64));t=q.topk(5,1).indices==y[:,None];c+=t[:,0].sum().item();c5+=t.any(1).sum().item()
+    m.train();return c/len(Yt),c5/len(Yt)
+t=time.time();al=0;G=batches()
+for s in range(S):
+    x,y=next(G);x=torch.from_numpy(x).float().div_(255).view(-1,1,32,32).to(memory_format=torch.channels_last);y=torch.from_numpy(y.astype(np.int64))
+    with torch.autocast('cpu',torch.bfloat16):q=n(x)
+    l=F.cross_entropy(q.float(),y,label_smoothing=.05);o.zero_grad(set_to_none=True);l.backward();torch.nn.utils.clip_grad_norm_(n.parameters(),2.);o.step();sc.step();al=.99*al+.01*l.item()
+    if s%10==0:
+        d=min(.985,(1+s)/(20+s))
+        with torch.no_grad():
+            for k,v in n.state_dict().items():
+                if v.dtype.is_floating_point:ema[k].lerp_(v,1-d)
+                else:ema[k].copy_(v)
+    if s%1000==999 or s==S-1:
+        torch.save({'ema':ema,'s':s},D+'ck.pt');m=Net(K);m.load_state_dict(ema);print(s+1,S,round(al,3),'top1 %.3f top5 %.3f'%ev(m),int(time.time()-t),'s',flush=True)

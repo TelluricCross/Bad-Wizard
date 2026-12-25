@@ -1,8 +1,8 @@
 // The game: menus, drawing pad, casting, chains of spells, and what happens to everybody.
 {
 const $ = id => document.getElementById(id), calm = matchMedia('(prefers-reduced-motion:reduce)').matches, clamp = (v, a, b) => Math.max(a, Math.min(b, v)), rnd = (a, b) => a + Math.random() * (b - a);
-const cap = s => s[0].toUpperCase() + s.slice(1), LABEL = n => cap(NAMES[n]), ALL = Object.keys(NAMES);
-let strokes = [], undoList = [], cur = null, hint = 0, mode = 'draw', view = 'menu', T = 0, C = null, sound = true, L = LEVELS[0], tries = 0, lastSpell = '', idle = -1;
+const cap = s => s[0].toUpperCase() + s.slice(1), LABEL = n => cap(NAMES[n]), ALL = SPELL36;
+let wait = 0, strokes = [], undoList = [], cur = null, hint = 0, mode = 'draw', view = 'menu', T = 0, C = null, sound = true, L = LEVELS[0], tries = 0, lastSpell = '', idle = -1;
 let step = 0, hearts = 3, kept = [], powers = [], left = 0, outline = false, back = 0, rush = null, pops = [], lastCast = null, inkOut = false;
 /* ================= what is remembered ================= */
 const save = { stars: {}, found: [], at: 1, wear: { hat: 'auto', robe: 'purple', ink: 'gold', pet: '', voice: 'classic' }, seen: 0, streak: 0, best: 0, rush: 0, taught: [], met: [], test: false, mig: 0 };
@@ -61,14 +61,15 @@ function strip() {
 function bar() { const b = $('tbar'), clock = rush || mod('clock'), ink = !rush && mod('ink') && !clock, v = rush ? rush.left / 40 : clock ? left / L.time : ink ? 1 - lenOf(strokes) / inkMax() : 1; b.parentElement.style.visibility = clock || ink ? '' : 'hidden'; b.style.width = clamp(v * 100, 0, 100) + '%'; b.className = v < .3 ? 'low' : ''; }
 
 /* ================= casting ================= */
+const LEAN = 4;
 function judge(strokes) {
-  const im = raster(strokes), all = Look(strokes), want = need(), lean = q => q.p * (want.includes(q.name) ? 1.6 : SILLY.includes(q.name) ? .85 : 1); // a close call leans towards a spell that would help
-  const order = [...all].sort((a, b) => lean(b) - lean(a)), top = order[0], conf = clamp((top.p - .22) / .6, 0, 1), r = { im, all: order, name: top.name, p: top.p, right: want.includes(top.name), stars: 0 };
-  if (r.name === 'shield') { r.form = Form(strokes); r.power = .25 * conf + .25 * r.form.closed + .28 * r.form.shape + .22 * r.form.even; } else { r.neat = Neat(strokes, r.name); r.power = .4 * conf + .6 * r.neat; }
+  const im = raster(strokes), all = Look(strokes), want = need(), lean = q => q.p * (want.includes(q.name) ? LEAN : 1); // a close call leans towards a spell that would help
+  const order = [...all].sort((a, b) => lean(b) - lean(a)), top = order[0], conf = clamp((top.p - .1) / .5, 0, 1), alt = want.includes(top.name) ? null : want.find(w => CLOSE[w]?.includes(top.name)), r = { im, all: order, name: alt || top.name, p: top.p, right: !!alt || want.includes(top.name), near: alt ? top.name : '', stars: 0 }; // near: not the spell, but close enough to work with
+  if (r.near) { r.neat = .45 + .25 * conf; r.power = r.neat; } else if (!TIDY[r.name]) { r.neat = conf; r.power = conf; } else if (r.name === 'shield') { r.form = Form(strokes); r.power = .25 * conf + .25 * r.form.closed + .28 * r.form.shape + .22 * r.form.even; } else { r.neat = Neat(strokes, r.name); r.power = .4 * conf + .6 * r.neat; }
   r.power = Math.round(100 * r.power); if (r.right) r.stars = r.power >= 78 ? 3 : r.power >= 52 ? 2 : r.power >= (L.chain ? 12 : 24) ? 1 : 0; r.fussy = mod('picky') && r.stars === 1; return r;
 }
 const SOLID = { sword: 1, key: 1, ladder: 1, fish: 1, flower: 1, boat: 1, hammer: 1, umbrella: 1, sandwich: 1, pizza: 1, house: 1, tree: 1, cat: 1, car: 1, mushroom: 1, apple: 1, cup: 1, crown: 1, skull: 1, icecream: 1, bone: 1, arrow: 1, smiley: 1 }, FOOD = ['sandwich', 'pizza', 'apple', 'icecream', 'mushroom', 'cup', 'bone', 'fish'], STAYS = ['sun', 'moon', 'star', 'cloud', 'umbrella', 'bubble', 'ladder', 'boat', 'house', 'tree', 'car', 'cat', 'balloon', 'flower', 'crown', 'shield', 'arrow', 'smiley'];
-$('cast').onclick = () => { if (mode !== 'draw' || !strokes.length) return; audio(); cur = null; const r = judge(strokes); lastCast = { strokes, name: r.name, v: unit(Look.sense) }; if (rush) rushCast(r); else cast(r); };
+$('cast').onclick = () => { if (mode !== 'draw' || !strokes.length) return; audio(); cur = null; if (!Brain) { say('One moment. I am still looking for my glasses.', L.say); clearTimeout(wait); wait = setTimeout(() => $('cast').click(), 400); return; } const r = judge(strokes); lastCast = { strokes, name: r.name, near: r.near, all: r.all.slice(0, 16).map(q => q.name), v: unit(Look.sense) }; if (rush) rushCast(r); else cast(r); };
 function cast(r) {
   mode = 'cast'; tries++; say(pick(TALK.casting)); let a = [1e9, 1e9, -1e9, -1e9]; for (const s of strokes) for (const [x, y] of s) a = [Math.min(a[0], x), Math.min(a[1], y), Math.max(a[2], x), Math.max(a[3], y)];
   const n = r.name, ok = r.stars > 0 && !r.fussy, final = step === L.steps.length - 1, blocks = L.chain ? ['shield', 'umbrella', 'bubble'].includes(n) : n === 'shield' || L.cover, guard = !!(ok && L.atk && blocks), messy = r.right && !ok, fight = !!(L.atk && (guard || (!ok && !(messy && L.chain))));
@@ -76,17 +77,22 @@ function cast(r) {
   for (let i = 0; i < 6; i++) tone(520 * 1.19 ** i, i * .07, .35, .07); C.sent = strokes; strokes = []; drawPad(); buttons();
 }
 function timeout() { cur = null; strokes = []; mode = 'cast'; lastCast = null; $('fix1').hidden = true; say(pick(TALK.slow)); C = { t: 1.1, slow: true, r: { name: 'none', all: [], p: 0, stars: 0, power: 0, im: new Float32Array(1024) }, ok: false, fight: !!L.atk, win: '', cx: 0, cy: 0, k: 1, done: { pop: 1 }, block: 0, soot: 0, hold: 1, end: 4.6, sent: [] }; drawPad(); buttons(); }
+// remembers how you draw: older notes were made by an older brain, so read those drawings again
+const reread = () => { if (!Brain) return setTimeout(reread, 300); for (const m of save.taught) if (m.s && m.b !== NET.id) { Brain(raster(m.s)); m.v = unit(Look.feel).map(x => Math.round(x * 100)); m.b = NET.id; } store(); };
 const once = (k, f) => { if (!C.done[k]) { C.done[k] = 1; f(); } };
 const fill = (s, n, all, k) => { const a = AN(n), o = (all || []).find(q => q.name !== n), b = o ? AN(o.name) : a; return s.replace(/\{a\}/g, a).replace(/\{A\}/g, cap(a)).replace(/\{b\}/g, b).replace(/\{n\}/g, NAMES[n]).replace(/\{k\}/g, k); };
+const mess = n => (STUFF[n].base && Math.random() < .5 ? pick(WRONG[n]) : [STUFF[n].base ? pick(WRONG[n])[0] : pick(TITLES).replace('{x}', AN(n)).replace('{X}', cap(AN(n))).replace('{N}', cap(NAMES[n])), JOKE(n, L)]); // what a wrong spell did to this level
+const TITLES = ['{X}?!', '{X}. Of course.', 'Behold: {x}', 'Not {x}!', 'You summoned {x}', '{X} appeared', 'Why {x}?', 'Oh good, {x}'];
 function chatter(r) { // what the spellbook says about your handwriting
+  if (r.near) return spin(pick(CLOSER), L, r.near).replace(/\{a\}/g, AN(r.name));
   const f = s => fill(s, r.name, r.all, tries); if (!r.right && tries >= 5 && Math.random() < .4) return f(pick(TALK.many)); if (r.name === lastSpell && !r.right && Math.random() < .7) return f(pick(TALK.again));
-  return f(pick(r.p > .8 ? (SILLY.includes(r.name) && Math.random() < .7 ? TALK.silly : TALK.sure) : r.p > .42 ? TALK.maybe : TALK.wild));
+  return f(pick(r.p > .62 ? (!r.right && Math.random() < .6 ? TALK.silly : TALK.sure) : r.p > .3 ? TALK.maybe : TALK.wild));
 }
 const discover = n => { if (SPELLS[n] && !save.found.includes(n)) save.found.push(n); };
 function settle() { // a spell has finished: what next?
-  const r = C.r; if (!C.slow) discover(r.name); if (!L.chain || (C.ok && C.final)) { if (C.ok) powers[step] = { n: r.name, p: r.power }; return show(); }
+  const r = C.r; if (!C.slow) { discover(r.name); if (r.near) discover(r.near); } if (!L.chain || (C.ok && C.final)) { if (C.ok) powers[step] = { n: r.name, p: r.power }; return show(); }
   if (C.ok) { powers[step] = { n: r.name, p: r.power }; if (STAYS.includes(r.name)) { kept = kept.filter(q => q.n !== r.name); kept.push({ n: r.name, at: place(r.name) }); } step++; hint = 0; $('hint').textContent = 'Hint'; lastSpell = ''; tone(660, 0, .2, .1); tone(880, .1, .3, .1); return again(pick(TALK.step)); }
-  if (C.messy) return again(pick(TALK.messy)); hearts--; lastSpell = r.name; const line = C.slow ? pick(TALK.slow) : (Math.random() < .55 ? chatter(r) + ' ' + pick(TALK.ouch) : pick(WRONG[r.name])[1]); if (hearts <= 0) return show(); again(line); $('fix1').hidden = !!C?.slow || !lastCast;
+  if (C.messy) return again(pick(TALK.messy)); hearts--; lastSpell = r.name; const line = C.slow ? pick(TALK.slow) : (Math.random() < .6 ? MEANTIME(r.name, L) : chatter(r)) + ' ' + pick(TALK.ouch); if (hearts <= 0) return show(); again(line); $('fix1').hidden = !!C?.slow || !lastCast;
 }
 function again(line) { C = null; mode = 'draw'; strokes = []; undoList = []; left = L.time + 2; show1('draw'); say(line, L.say); strip(); drawPad(); buttons(); }
 const starsOf = n => [1, 2, 3].map(i => i <= n ? '<i>★</i>' : '★').join(''), row = (l, v) => `<div class="r"><span>${l}</span><div><i style="width:${Math.round(v * 100)}%"></i></div><span>${Math.round(v * 100)}%</span></div>`;
@@ -95,10 +101,10 @@ function show() {
   const r = C.r, n = r.name, won = C.ok, was = total(); mode = 'done'; let stars = r.stars; if (L.chain && won) { const q = powers.reduce((a, b) => a + b.p, 0) / powers.length - (3 - hearts) * 13; stars = q >= 74 ? 3 : q >= 50 ? 2 : 1; if (outline) stars = Math.min(2, stars); } if (!won) stars = 0;
   if (won) save.stars[L.id] = Math.max(save.stars[L.id] || 0, stars); save.streak = stars === 3 ? save.streak + 1 : 0; save.best = Math.max(save.best, save.streak); store(); const now = total(), prize = PRIZES.filter(p => p.at > was && p.at <= now).pop(), opened = AREAS.findIndex((a, i) => i && a.need > was && a.need <= now);
   let title, tip, rows; picture(r.im);
-  if (won) { title = L.won[0]; tip = (L.alt && L.alt[n] || L.won[1]) + ' ' + pick(TALK['won' + stars]); } else if (L.chain) { title = pick(TALK.dead); tip = (WRONG[n] ? pick(WRONG[n])[1] + ' ' : '') + pick(TALK.fate); } else if (r.right) [title, tip] = pick(TALK.fizz); else { [title, tip] = pick(WRONG[n]); tip += ' ' + (Math.random() < .25 ? pick(TALK.lost) : L.fate); }
-  if (L.chain) rows = powers.map(p => row(LABEL(p.n), p.p / 100)).join('') + (won ? '' : r.all.slice(0, 1).map(q => row(LABEL(q.name) + '?', q.p)).join('')); else if (r.right) rows = row('Power', r.power / 100) + (r.form ? row('Edges joined', r.form.closed) + row('Good shape', r.form.shape) + row('Even sides', r.form.even) : row('Neatness', r.neat) + row('Readable', clamp(r.p, 0, 1))); else rows = r.all.slice(0, 3).map(q => row(LABEL(q.name), q.p)).join('');
-  say(C.slow ? pick(TALK.slow) : won && save.streak >= 3 ? fill(pick(TALK.streak), n, r.all, save.streak) : chatter(r)); lastSpell = n; res(title, tip, rows, stars, L.chain ? (won ? `${hearts} of 3 hearts left` : `You got ${step} of ${L.steps.length}`) : r.right ? 'How well you drew it' : 'What the spellbook thought it saw');
-  $('found').textContent = `Spells discovered: ${save.found.length} of ${ALL.length}`; $('fix2').hidden = C.slow || !lastCast; $('newp').hidden = !prize && opened < 1; $('newp').textContent = opened > 0 ? `New area open: ${AREAS[opened].n}!` : prize ? `New prize: ${prize.n}!` : ''; $('newp').onclick = () => (opened > 0 ? openMap(opened) : openPrizes());
+  if (won) { title = L.won[0]; tip = (L.alt && L.alt[n] || L.won[1]) + ' ' + pick(TALK['won' + stars]); } else if (L.chain) { title = pick(TALK.dead); tip = (STUFF[n] ? (C.joke || mess(n))[1] + ' ' : '') + pick(TALK.fate); } else if (r.right) [title, tip] = pick(TALK.fizz); else { [title, tip] = C.joke || mess(n); tip += ' ' + (Math.random() < .5 ? MEANTIME(n, L) : tip.length > 110 ? '' : Math.random() < .3 ? pick(TALK.lost) : L.fate); }
+  if (L.chain) rows = powers.map(p => row(LABEL(p.n), p.p / 100)).join('') + (won ? '' : r.all.slice(0, 1).map(q => row(LABEL(q.name) + '?', q.p)).join('')); else if (r.right) rows = r.near ? row('Power', r.power / 100) + row(LABEL(r.near), clamp(r.p, 0, 1)) : row('Power', r.power / 100) + (r.form ? row('Edges joined', r.form.closed) + row('Good shape', r.form.shape) + row('Even sides', r.form.even) : row('Neatness', r.neat) + row('Readable', clamp(r.p, 0, 1))); else rows = r.all.slice(0, 3).map(q => row(LABEL(q.name), q.p)).join('');
+  say(C.slow ? pick(TALK.slow) : won && save.streak >= 3 ? fill(pick(TALK.streak), n, r.all, save.streak) : chatter(r)); lastSpell = n; res(title, tip, rows, stars, L.chain ? (won ? `${hearts} of 3 hearts left` : `You got ${step} of ${L.steps.length}`) : r.near ? `You drew ${AN(r.near)}. I made it work.` : r.right ? 'How well you drew it' : 'What the spellbook thought it saw');
+  $('found').textContent = `I have seen ${save.found.length} of ${EVERY.length} things`; $('fix2').hidden = C.slow || !lastCast; $('newp').hidden = !prize && opened < 1; $('newp').textContent = opened > 0 ? `New area open: ${AREAS[opened].n}!` : prize ? `New prize: ${prize.n}!` : ''; $('newp').onclick = () => (opened > 0 ? openMap(opened) : openPrizes());
   const nx = next(); if (won && nx) { save.at = nx.id; store(); } $('again').textContent = won ? (nx ? 'Next level' : 'Level map') : 'Try again'; $('again').onclick = () => { if (!won) go(L.id); else if (nx) go(nx.id); else openMap(); }; $('side').hidden = !won && !nx; $('side').textContent = won ? 'Again' : 'Skip'; $('side').onclick = () => go(won ? L.id : nx.id); $('strip').hidden = true;
 }
 const next = () => { const n = byId(L.id + 1); return levelOpen(n) ? n : null; };
@@ -113,7 +119,7 @@ function go(id) {
 function home() {
   if (mode === 'cast') return; rush = null; C = null; mode = 'draw'; strokes = []; const st = total(), done = Object.keys(save.stars).length, fresh = PRIZES.filter(p => p.at <= st).length - save.seen;
   $('mPlay').innerHTML = `${done ? 'Keep going' : 'Play'}<small>${save.at < 301 ? 'Level ' + save.at + ': ' : ''}${byId(save.at).t}</small>`; $('mMapS').textContent = `${done} of ${LEVELS.length} done · ★ ${st}`; const np = PRIZES.find(p => p.at > st); $('mPrizeS').textContent = fresh > 0 ? `${fresh} new!` : np ? `Next at ★ ${np.at}` : 'You have them all'; $('mPrize').classList.toggle('new', fresh > 0);
-  $('mRushS').textContent = has('rush') ? (save.rush ? `Best: ${save.rush}` : 'Beat the clock') : `Unlocks at ★ ${PRIZES[0].at}`; $('mTeachS').textContent = save.taught.length ? `${save.taught.length} of your drawings` : 'Nothing yet';
+  $('mRushS').textContent = has('rush') ? (save.rush ? `Best: ${save.rush}` : 'Beat the clock') : `Unlocks at ★ ${PRIZES[0].at}`; $('mSeenS').textContent = `${save.found.length} of ${EVERY.length}`; $('mTeachS').textContent = save.taught.length ? `${save.taught.length} of your drawings` : 'Nothing yet';
   $('newsB').textContent = `Version ${VERSION}: what's new${save.test ? ' (test mode: all open)' : ''}`; $('news').innerHTML = PATCH_NOTES.map(p => `<h3>${p.v}</h3><ul>${p.notes.map(q => `<li>${q}</li>`).join('')}</ul>`).join(''); show1('menu'); say(pick(HOME_LINES));
 }
 const HOME_LINES = ['Oh, it is you. Good. I was running low on disasters.', 'Welcome back. Nobody has forgiven you yet.', 'Pick something. I have been closed all day and my spine is stiff.', 'Ready when you are. Emotionally, I mean. I am never ready physically.', 'I dreamed you learned to draw a boat. What a dream.', 'Today is the day. I do not know which day. A day.', 'Remember: there are no bad drawings. There are some VERY bad drawings.'];
@@ -142,22 +148,33 @@ function openPrizes() {
 }
 
 /* ================= teaching it ================= */
+const thumb = n => { if (!STUFF[n].base) { const u = picURL(n); if (u) { const m = document.createElement('img'); m.loading = 'lazy'; m.alt = ''; m.src = u; return m; } } return icon(n, 80); };
+const cell = (n, f) => { const b = document.createElement('button'); b.append(thumb(n), NAMES[n]); b.onclick = f; return b; };
+const AZ = [...EVERY].sort((a, b) => NAMES[a].replace(/^the /i, '').localeCompare(NAMES[b].replace(/^the /i, '')));
 function openTeach(from) { // "that's not what I drew"
-  if (!lastCast) return; $('teachT').textContent = 'What was it?'; $('teachP').textContent = `I thought it was ${AN(lastCast.name)}. Tap what you really drew and I will remember how you draw it.`; const g = $('pickg'); g.innerHTML = ''; for (const n of [...ALL].sort((a, b) => NAMES[a].localeCompare(NAMES[b]))) { const b = document.createElement('button'); b.append(icon(n, 80), NAMES[n]); b.onclick = () => { save.taught.unshift({ n, v: lastCast.v.map(x => Math.round(x * 100)), s: lastCast.strokes.map(q => q.filter((_, i) => i % 3 === 0 || i === q.length - 1).map(p => p.map(v => +v.toFixed(2)))) }); save.taught.length = Math.min(save.taught.length, 80); Look.taught = save.taught; store(); lastCast = null; $('fix1').hidden = $('fix2').hidden = true; show1(from); const line = fill(pick(TALK.taught), n); if (from === 'draw') { say(line, L.say); strip(); } else say(line); }; g.append(b); }
-  $('teachX').onclick = () => { show1(from); if (from === 'draw') say(L.say); }; show1('teach'); say('My mistake, apparently. Educate me.');
+  if (!lastCast) return; const it = lastCast.near || lastCast.name; $('teachT').textContent = 'What was it?'; $('teachP').textContent = `I thought it was ${AN(it)}. Tap what you really drew and I will remember how you draw it.`; const g = $('pickg'), f = $('findq'); f.hidden = false; f.value = '';
+  const done = n => { save.taught.unshift({ n, v: lastCast.v.map(x => Math.round(x * 100)), s: lastCast.strokes.map(q => q.filter((_, i) => i % 3 === 0 || i === q.length - 1).map(p => p.map(v => +v.toFixed(2)))) }); save.taught.length = Math.min(save.taught.length, 80); Look.taught = save.taught; discover(n); store(); lastCast = null; $('fix1').hidden = $('fix2').hidden = true; f.blur(); show1(from); const line = fill(pick(TALK.taught), n); if (from === 'draw') { say(line, L.say); strip(); } else say(line); };
+  const list = () => { const q = f.value.trim().toLowerCase(); g.innerHTML = ''; const ns = q ? AZ.filter(n => NAMES[n].toLowerCase().includes(q) || n.toLowerCase().includes(q)).sort((a, b) => NAMES[b].toLowerCase().startsWith(q) - NAMES[a].toLowerCase().startsWith(q)) : [...new Set([...lastCast.all.filter(n => n !== it).slice(0, 12), ...need(), ...AZ])]; for (const n of ns) g.append(cell(n, () => done(n))); if (!ns.length) { const p = document.createElement('p'); p.className = 'tip'; p.style.gridColumn = '1/-1'; p.textContent = 'I have never heard of that. Give me time.'; g.append(p); } };
+  f.oninput = list; list(); $('teachX').onclick = () => { show1(from); if (from === 'draw') say(L.say); }; show1('teach'); $('teach').scrollTop = 0; say('My mistake, apparently. Educate me.');
 }
+function openSeen() { // the collection: everything it has ever thought you drew
+  const g = $('pickg'), f = $('findq'), n0 = save.found.length; $('teachT').textContent = 'Things I have seen'; f.hidden = false; f.value = ''; $('teachP').textContent = `${n0} of ${EVERY.length}. ${n0 < 20 ? 'Draw anything you like. If I think I see it, it goes in here.' : n0 < 150 ? 'Tap one to hear about it.' : 'You have shown me terrible things. Tap one to hear about it.'}`;
+  const list = () => { const q = f.value.trim().toLowerCase(); g.innerHTML = ''; for (const n of AZ) { const got = save.found.includes(n); if (q && !(got && NAMES[n].toLowerCase().includes(q))) continue; if (got) g.append(cell(n, () => { $('teachP').textContent = JOKE(n, L); $('teach').scrollTop = 0; tone(700, 0, .15, .08); })); else { const b = document.createElement('button'); b.className = 'unk'; b.disabled = true; b.textContent = '?'; g.append(b); } } };
+  f.oninput = list; list(); $('teachX').onclick = home; show1('teach'); $('teach').scrollTop = 0;
+}
+$('mSeen').onclick = openSeen;
 $('fix1').onclick = () => openTeach('draw'); $('fix2').onclick = () => openTeach('res');
 function openTaught() {
-  $('teachT').textContent = 'What it has learned'; const t = save.taught; $('teachP').textContent = t.length ? 'These are drawings you corrected. The spellbook checks every new drawing against them. Tap one to forget it.' : "Nothing yet. When the spellbook gets a drawing wrong, tap \"That's not what I drew\" and tell it what it was. It remembers how you draw, on this device.";
+  $('findq').hidden = true;   $('teachT').textContent = 'What it has learned'; const t = save.taught; $('teachP').textContent = t.length ? 'These are drawings you corrected. The spellbook checks every new drawing against them. Tap one to forget it.' : "Nothing yet. When the spellbook gets a drawing wrong, tap \"That's not what I drew\" and tell it what it was. It remembers how you draw, on this device.";
   const g = $('pickg'); g.innerHTML = ''; t.forEach((m, i) => { const b = document.createElement('button'), c = document.createElement('canvas'); c.width = c.height = 80; const x = c.getContext('2d'), P = m.s.flat(), a = P.map(p => p[0]), d = P.map(p => p[1]), k = 66 / Math.max(Math.max(...a) - Math.min(...a), Math.max(...d) - Math.min(...d), .05), cx = (Math.max(...a) + Math.min(...a)) / 2, cy = (Math.max(...d) + Math.min(...d)) / 2; x.strokeStyle = '#fff3c4'; x.lineWidth = 4; x.lineCap = x.lineJoin = 'round'; for (const s of m.s) { x.beginPath(); s.forEach(p => x.lineTo(40 + (p[0] - cx) * k, 40 + (p[1] - cy) * k)); x.stroke(); } b.append(c, NAMES[m.n]); b.onclick = () => { t.splice(i, 1); store(); openTaught(); }; g.append(b); });
   if (t.length) { const b = document.createElement('button'); b.style.gridColumn = '1/-1'; b.style.minHeight = '48px'; b.textContent = 'Copy my drawings, to help train the next version'; b.onclick = () => navigator.clipboard.writeText(JSON.stringify(t.map(m => ({ n: m.n, s: m.s })))).then(() => { b.textContent = 'Copied. Paste it to whoever makes the game.'; }).catch(() => { b.textContent = 'Could not copy here'; }); g.append(b); } $('teachX').onclick = home; show1('teach');
 }
 
 /* ================= spell rush ================= */
-const rushPick = () => { const p = ALL.filter(n => n !== rush.target && (rush.score > 5 || !SILLY.includes(n))); return pick(p); };
+const rushPick = () => { const p = [...ALL.filter(n => rush.score > 4 || !SILLY.includes(n)), ...(rush.score > 7 ? CLEAR : [])].filter(n => n !== rush.target); return pick(p); };
 function startRush() { audio(); rush = { left: 40, score: 0, target: '', wrong: 0 }; rush.target = rushPick(); C = null; kept = []; pops = []; parts.length = 0; strokes = []; undoList = []; hint = 0; mode = 'draw'; lastCast = null; $('fix1').hidden = true; show1('draw'); say(`Go! Draw ${AN(rush.target)}!`); strip(); buttons(); }
-function rushCast(r) { discover(r.name); pops.push({ n: r.name, t: 0, ok: r.right }); strokes = []; undoList = []; if (r.right) { rush.score++; rush.left = Math.min(40, rush.left + Math.max(1.6, 4.6 - rush.score * .11)); rush.target = rushPick(); tone(700 + rush.score * 18, 0, .16, .12, 'triangle', 1400); burst(210, -120, 24, ['255,240,170', '255,255,255', '180,230,255'], 150); say(`${pick(['Yes!', 'Ha!', 'Next!', 'Lovely!', 'Quick!', 'Go go go!'])} Now ${AN(rush.target)}!`); } else { rush.wrong++; rush.left -= 2.5; tone(200, 0, .25, .14, 'square', 90); say(`That's ${AN(r.name)}. I said ${AN(rush.target)}!`); } strip(); drawPad(); buttons(); }
-function rushEnd() { const s = rush.score, best = s > save.rush; save.rush = Math.max(save.rush, s); store(); mode = 'done'; strokes = []; picture(new Float32Array(1024)); say(s > 20 ? 'I need to sit down. I am always sitting down. I need to sit down MORE.' : s > 9 ? 'My pages are smoking. Again?' : 'We will call that a warm-up.'); res(best ? 'New best!' : 'Time!', `${s} spell${s === 1 ? '' : 's'} right, ${rush.wrong} wrong. ${s > 20 ? 'Are you even a bad wizard?' : s > 9 ? 'That is faster than my last three wizards put together.' : 'The spellbook has seen snails with better wrists.'}`, '', s > 20 ? 3 : s > 11 ? 2 : s > 4 ? 1 : 0, `Best ever: ${save.rush}`); $('found').textContent = `Spells discovered: ${save.found.length} of ${ALL.length}`; $('fix2').hidden = $('newp').hidden = true; $('strip').hidden = true; $('again').textContent = 'Rush again'; $('again').onclick = startRush; $('side').hidden = false; $('side').textContent = 'Menu'; $('side').onclick = home; }
+function rushCast(r) { discover(r.near || r.name); pops.push({ n: r.near || r.name, t: 0, ok: r.right }); strokes = []; undoList = []; if (r.right) { rush.score++; rush.left = Math.min(40, rush.left + Math.max(1.6, 4.6 - rush.score * .11)); rush.target = rushPick(); tone(700 + rush.score * 18, 0, .16, .12, 'triangle', 1400); burst(210, -120, 24, ['255,240,170', '255,255,255', '180,230,255'], 150); say(`${pick(['Yes!', 'Ha!', 'Next!', 'Lovely!', 'Quick!', 'Go go go!'])} Now ${AN(rush.target)}!`); } else { rush.wrong++; rush.left -= 2.5; tone(200, 0, .25, .14, 'square', 90); say(`That's ${AN(r.name)}. I said ${AN(rush.target)}!`); } strip(); drawPad(); buttons(); }
+function rushEnd() { const s = rush.score, best = s > save.rush; save.rush = Math.max(save.rush, s); store(); mode = 'done'; strokes = []; picture(new Float32Array(1024)); say(s > 20 ? 'I need to sit down. I am always sitting down. I need to sit down MORE.' : s > 9 ? 'My pages are smoking. Again?' : 'We will call that a warm-up.'); res(best ? 'New best!' : 'Time!', `${s} spell${s === 1 ? '' : 's'} right, ${rush.wrong} wrong. ${s > 20 ? 'Are you even a bad wizard?' : s > 9 ? 'That is faster than my last three wizards put together.' : 'The spellbook has seen snails with better wrists.'}`, '', s > 20 ? 3 : s > 11 ? 2 : s > 4 ? 1 : 0, `Best ever: ${save.rush}`); $('found').textContent = `I have seen ${save.found.length} of ${EVERY.length} things`; $('fix2').hidden = $('newp').hidden = true; $('strip').hidden = true; $('again').textContent = 'Rush again'; $('again').onclick = startRush; $('side').hidden = false; $('side').textContent = 'Menu'; $('side').onclick = home; }
 
 /* ================= the scene ================= */
 const sc = $('scene'), sg = sc.getContext('2d'), layer = document.createElement('canvas'), lg = layer.getContext('2d');
@@ -216,6 +233,8 @@ function tick(dt) {
   if (C) {
     C.t += dt; const t = C.t, r = C.r, n = r.name, [px, py] = place(n), a = ATK[L.atk], win = C.win;
     if (t > .85) once('pop', () => { burst(px, py, 26, ['255,236,170', '190,160,255', '255,200,70'], 120); tone(180, 0, .5, .2, 'sine', 60); tone(1200, 0, .4, .05); });
+    if (!C.slow && t > 1.15) once('joke', () => { if (r.near) say(chatter(r)); else if (!C.ok && !C.messy) { C.joke = mess(n); say(C.joke[1]); } });
+    antics(n, t, dt);
     if (n === 'lightning' && t > 1.2) once('zap', () => { burst(118, -130, 26, ['255,250,180', '160,210,255'], 170); tone(1600, 0, .3, .12, 'sawtooth', 90); });
     if (n === 'heart' && t > 1.2 && t < 4.4 && Math.random() < dt * 7) puff(rnd(80, 170), rnd(-200, -150), rnd(-8, 8), -26, 1.6, 5, 6, 'heart');
     if (n === 'note' && t > 1 && t < 4.4 && Math.random() < dt * 5) puff(px + rnd(-20, 40), py - 20, rnd(-16, 26), rnd(-44, -20), 1.8, 7, 8, 'music', { col: pick(['#8a5af0', '#ff7fb5', '#ffc83d', '#6fc3f5']) });
@@ -256,6 +275,7 @@ function tick(dt) {
 }
 function drawKept(g, back) { for (const q of kept) { if (C && C.ok && C.r.name === q.n && C.t > .8) continue; if (!!back !== ['sun', 'moon', 'star', 'cloud', 'ladder', 'house', 'tree', 'balloon', 'crown', 'arrow', 'smiley'].includes(q.n)) continue; const [x, y, s, r] = q.at; g.save(); g.translate(x + (q.n === 'boat' ? rideX() : 0), y + Math.sin(T * 2 + x) * (['tree', 'house', 'ladder', 'car', 'flower'].includes(q.n) ? 0 : 2.4)); g.rotate(r); g.scale(s * (q.n === 'shield' ? .8 : 1), s); if (q.n === 'bubble') g.globalAlpha = .8; SPELLS[q.n](g, T); g.restore(); } }
 function drawSpell(g, back) {
+  if (C && C.t >= .85 && KIND(C.r.name)) { if (back) return; const t = C.t, [x, y, s, r, a, q] = antic(C.r.name, t), p = Math.min(1, (t - .85) / .2), e = p < 1 ? 1.3 * Math.sin(p * Math.PI * .63) : 1; if (a <= 0) return; g.save(); g.translate(x, y + q * s * .8); g.rotate(r); g.scale(s * e * (1 + q), s * e * (1 - q)); g.globalAlpha = a; SPELLS[C.r.name](g, t); g.restore(); g.globalAlpha = 1; return; }
   if (!C || C.t < .8 || !SPELLS[C.r.name]) return; const t = C.t, n = C.r.name; if (!!back !== ((L.chain && C.ok && ['house', 'tree', 'ladder', 'star', 'cloud'].includes(n)) || n === 'sun' || n === 'moon' || (n === 'cloud' && L.id === 23) || (n === 'ladder' && L.where === 'climb'))) return;
   const a = clamp((t - .8) / .28, 0, 1), pop = a < 1 ? 1.35 * Math.sin(a * Math.PI * .62) : 1 + Math.sin(t * 5) * .015, k = C.mid ? clamp((t - W0) / .8, 0, 1) : wk(), P = place(n); let [x, y, s, rot] = P, al = 1, sx = 1, sy = 1; s *= pop; const burn = clamp((t - (L.atk ? F0 : 2) - .35) / .8, 0, 1), end = clamp((t - C.end + .9) / .6, 0, 1);
   if (n === 'shield') { if (!C.ok) { if (C.hold <= 0) return; if (L.atk) rot = Math.sin(t * 40) * .06 * burn; else al = 1 - end; } else { s = (P[2] - 4 + C.r.power * .12) * pop; if (t > F0 && t < F1) x += Math.sin(t * 60) * (3.6 - C.r.stars); } sx = .8; }
@@ -277,6 +297,33 @@ function drawSpell(g, back) {
   if (al <= 0) return; g.save(); g.translate(x, y); g.rotate(rot); g.scale(s * sx, s * sy); g.globalAlpha = al; SPELLS[n](g, t);
   if (n === 'shield') { g.strokeStyle = '#5a3a08'; g.lineCap = 'round'; g.lineWidth = .05; const cr = C.ok ? (C.r.stars < 3 && t > F0 ? clamp((t - F0) / 1.5, 0, 1) * (3 - C.r.stars) : 0) : L.atk ? 2 * burn : 0; if (cr > .2) { line(g, -.1, -.95, .1, -.5, -.12, -.3, .1, .05); if (cr > 1) { line(g, .1, .05, .5, .25, .4, .5); line(g, -.12, -.3, -.55, -.15, -.7, .1); } } }
   g.restore(); g.globalAlpha = 1;
+}
+// ---------- wrong things have a life of their own ----------
+const KIND = n => (STUFF[n] && !STUFF[n].base ? STUFF[n].k : '');
+const ground = (P, s) => -30 - s * .92;
+function antic(n, t) { // where a mistake is at this moment: [x, y, size, turn, alpha, squash]
+  const k = KIND(n), q = clamp((t - 1.15) / .55, 0, 1), z = clamp((t - C.end + .9) / .6, 0, 1), late = clamp((t - (L.atk ? F0 + .5 : 2.3)) / 1, 0, 1), s = k === 'b' ? 52 : k === 'h' || k === 'v' ? 40 : 36, gy = ground(0, s), hx = mouth.nx, hy = mouth.ny; let x = SX, y = SY, r = 0, a = 1 - z, sq = 0;
+  if (k === 'f') { x = mixN(SX, hx, q * q); y = mixN(SY, hy, q * q) - Math.sin(q * Math.PI) * 46; r = q * 5; const g = clamp((t - 1.7) / .22, 0, 1); return [x, y, s * (1 - g * .8), r, 1 - g, 0]; }
+  if (k === 'a' || k === 'p') { const hop = Math.abs(Math.sin(t * 7)); x = SX - 14 + Math.sin(t * 1.7) * 16; y = gy - hop * 16 * (1 - late * .3) + 4; r = Math.sin(t * 7) * .12; if (late > 0) { x += late * late * 270; y -= hop * 10; } return [x, y, s, r, a, hop < .2 ? .12 : 0]; }
+  if (k === 'v') { const g = clamp((t - 1.35) / 1.5, 0, 1); x = SX - g * g * 430; y = mixN(SY, gy, q) - Math.abs(Math.sin(t * 22)) * 3; r = -.12 * g; return [x, y, s, r, a, 0]; }
+  if (k === 'w') { x = mixN(SX, hx - 12, q); y = mixN(SY, hy - 36, q * q) - Math.sin(q * Math.PI) * 50; r = (1 - q) * 4 + Math.sin(t * 5) * .08; return [x, y, s * (1 - .15 * q), r, a, 0]; }
+  if (k === 't') { const d = clamp((t - 1.75) / .5, 0, 1); x = mixN(SX, hx + 14, q) + d * 44; y = mixN(SY, hy + 6, q) - Math.sin(q * Math.PI) * 30; y = mixN(y, gy + 8, d * d); r = q * -7 + d * 3; return [x, y, s, r, a, 0]; }
+  if (k === 'b' || k === 'h') { const d = clamp((t - .95) / .4, 0, 1); y = mixN(SY - 150, gy + 4, d * d); r = Math.sin(t * 34) * .1 * clamp(1.9 - t, 0, 1) + (L.atk && !C.ok ? late * (k === 'h' ? 1.3 : .12) : 0); x += late * 8; return [x, y, s, r, a, t > 1.35 && t < 1.5 ? .22 : 0]; }
+  if (k === 'n') { const g = 1 + .16 * Math.sin(clamp((t - 1) / .5, 0, 1) * Math.PI); return [x, gy + 4 - (g - 1) * s, s * g, Math.sin(t * 2.4) * .06, a, 0]; }
+  if (k === 'm') return [x, gy - 6 - Math.abs(Math.sin(t * 9)) * 9, s, Math.sin(t * 9) * .16, a, 0];
+  if (k === 'y') { const b = Math.abs(Math.sin((t - 1) * 4.6)); return [SX + Math.sin(t * 2.2) * 40, gy - b * 62, s * .92, t * 3.2, a, b < .15 ? .2 : 0]; }
+  return [SX + Math.sin(t * 2) * 6, SY - 26 + Math.sin(t * 3) * 7, s, Math.sin(t * 2.6) * .16, a, 0];
+}
+function antics(n, t, dt) { // sound and sparkle to go with it
+  const k = KIND(n); if (!k || t < .9) return; const [x, y] = antic(n, t);
+  if (k === 'f' && t > 1.7) once('gulp', () => { tone(300, 0, .1, .16, 'square', 160); tone(240, .12, .12, .14, 'square', 110); burst(x, y, 12, ['255,214,150', '255,240,210'], 90); }); if (k === 'f' && t > 1.7 && t < 2.3 && Math.random() < dt * 10) puff(x + rnd(-24, 24), y - 24, rnd(-8, 8), -26, 1.2, 4, 5, 'heart');
+  if ((k === 'b' || k === 'h') && t > 1.35) once('thud', () => { tone(110, 0, .3, .3, 'sine', 45); for (let i = 0; i < 12; i++) puff(x + rnd(-34, 34), -30, rnd(-70, 70), rnd(-26, -4), .8, 5, 15, '214,200,180', { soft: .6 }); });
+  if (k === 't' && t > 1.75) once('bonk', () => { tone(520, 0, .12, .2, 'square', 140); burst(x, y, 12, ['255,240,170', '255,255,255'], 110); });
+  if (k === 'w' && t > 1.7) once('fwip', () => tone(500, 0, .16, .1, 'triangle', 900));
+  if (k === 'v' && t > 1.35) once('vroom', () => { tone(90, 0, .9, .16, 'sawtooth', 260); }); if (k === 'v' && t > 1.4 && t < 2.8 && Math.random() < dt * 22) puff(x + 34, y + 20, rnd(20, 50), rnd(-14, 0), .8, 4, 14, '200,200,206', { soft: .5 });
+  if ((k === 'a' || k === 'y') && Math.sin(t * (k === 'a' ? 7 : 4.6)) > .98) once('hop' + Math.floor(t * 2), () => tone(k === 'a' ? 420 : 300, 0, .09, .08, 'triangle', 620));
+  if (k === 'm' && Math.random() < dt * 6) { puff(x + rnd(-10, 20), y - 24, rnd(-20, 26), rnd(-46, -22), 1.8, 7, 8, 'music', { col: pick(['#8a5af0', '#ff7fb5', '#ffc83d', '#6fc3f5']) }); if (Math.random() < .5) tone(pick([392, 440, 523, 587, 659]), 0, .22, .07); }
+  if (k === 's') once('ding', () => tone(740, 0, .3, .08, 'sine', 700)); if (k === 'n') once('grow', () => tone(200, 0, .4, .1, 'triangle', 520));
 }
 const rideX = () => (C && C.ok && C.final && L.where === 'ride' ? clamp((C.t - 2.3) / 1.6, 0, 1) ** 2 * 230 : 0);
 const vc = document.createElement('canvas'), vg = vc.getContext('2d');
@@ -344,9 +391,10 @@ function start(d) {
   if (d?.view === 'draw') { go(L.id); if (L.chain && d.step < L.steps.length) { step = d.step | 0; hearts = d.hearts || 3; powers = d.powers || []; kept = d.kept || []; } if (Array.isArray(d.strokes)) strokes = d.strokes; strip(); drawPad(); buttons(); } else home();
   document.fonts?.ready.then(() => { drawPad(); for (const k in pictures) delete pictures[k]; }); requestAnimationFrame(loop);
 }
-window.BadWizard = { judge, go, home, openMap, openPrizes, startRush, save, state: () => ({ id: L.id, step, hearts, mode, view, left, kept: kept.map(k => k.n), rush }), draw(s) { strokes = s; }, cast(n) { strokes = TIDY[n][0].map(s => s.map(([x, y]) => [x * .35, y * .35])); $('cast').disabled = false; $('cast').click(); }, sim(s) { manual = true; for (let i = 0; i < s * 30; i++) tick(1 / 30); }, step(s) { manual = true; for (let i = 0; i < s * 60; i++) { tick(1 / 60); if (i % 5 === 0) render(); } render(); } }; // for testing
+window.BadWizard = { judge, openSeen, openTeach, go, home, openMap, openPrizes, startRush, save, state: () => ({ id: L.id, step, hearts, mode, view, left, kept: kept.map(k => k.n), rush }), draw(s) { strokes = s; }, cast(n) { if (!TIDY[n]) { mode = 'draw'; strokes = [[[0, 0], [.1, .1]]]; const r = judge(strokes); Object.assign(r, { name: n, right: false, near: '', stars: 0, p: .7 }); lastCast = { strokes, name: n, all: [], v: unit(Look.sense) }; return cast(r); } strokes = TIDY[n][0].map(s => s.map(([x, y]) => [x * .35, y * .35])); $('cast').disabled = false; $('cast').click(); }, sim(s) { manual = true; for (let i = 0; i < s * 30; i++) tick(1 / 30); }, step(s) { manual = true; for (let i = 0; i < s * 60; i++) { tick(1 / 60); if (i % 5 === 0) render(); } render(); } }; // for testing
 window.claude?.hot?.ready ? window.claude.hot.ready(start) : start(window.claude?.hot?.data);
 
+reread();
 /* ================= new versions ================= the same way Float Your Boat does it */
 if ('serviceWorker' in navigator && location.protocol === 'https:' || location.hostname === '127.0.0.1') {
   const had = !!navigator.serviceWorker?.controller; let ready = false;
