@@ -10,6 +10,7 @@
 - **581 things it can recognize.** 36 of them are spells that solve levels. The rest are wonderful mistakes, each with its own picture, its own antics and its own joke about the level you are in.
 - **More than one right answer:** 250 levels accept anything that would sensibly work, for full marks.
 - **Hints** that start easy and get trickier in later levels.
+- **Lucky accidents:** 270 wrong spells that win anyway, three for every villain. Two stars the first time, one if you reuse it.
 - **Close enough:** draw a garden hose when you needed water and it will make do, for two stars at most.
 - **Things seen:** a collection of everything it has ever thought you drew.
 - **Stars:** up to three a level. They open new areas and 25 prizes (hats, robes, inks, pets, spellbook voices and Spell Rush).
@@ -40,6 +41,7 @@ How good is it? On 2,900 drawings by real people that it had never seen, it gets
 | `js/art.js` | Dragon, knight, wizard, spells and lighting |
 | `js/stuff.js` | Everything it can recognize, the jokes, and which things are close enough |
 | `js/answers.js` | Every level's extra right answers, and what the spellbook says about them |
+| `js/luck.js` | Lucky accidents |
 | `js/intros.js` | Level openings, reworded to be fair |
 | `js/hints.js` | Hints in three strengths |
 | `js/pictures.js` | A small picture of each thing |
