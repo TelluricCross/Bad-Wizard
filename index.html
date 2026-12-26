@@ -74,6 +74,7 @@ button.chip{min-height:44px;margin-top:-3px}
 body.home .bar h1{font-size:clamp(46px,14vmin,84px)}body.home #lvName{font-size:19px}body.home #lvBtn{display:none}
 .notes{font-size:14px;color:var(--mute)}.notes h3{margin:8px 0 2px;color:var(--ink);font-size:15px}.notes ul{margin:0;padding-left:18px}.linkb{background:none;border:0;padding:8px 0;min-height:44px;color:var(--mute);text-decoration:underline;font-size:14px;text-align:left}
 .linkb.plain{text-decoration:none;cursor:default}.updbar{position:fixed;left:50%;top:calc(84px + env(safe-area-inset-top,0px));transform:translateX(-50%);z-index:90;background:linear-gradient(#ffe066,#f0a81c);color:#3a2300;border:3px solid #fff4c2;border-radius:16px;font:800 17px Nunito,sans-serif;padding:12px 20px;box-shadow:0 4px 0 #8a5a00,0 8px 24px rgba(0,0,0,.45);white-space:nowrap}.updbar b{text-decoration:underline}
+.townbar{display:flex;gap:7px;flex:none}.townbar[hidden]{display:none}.townbar>.tb{min-width:44px;min-height:50px;padding:0}#townS{flex:1;display:flex;gap:6px}#townS .tb{flex:1;min-height:50px;padding:2px 4px;display:flex;align-items:center;justify-content:center;gap:4px;font-size:14px;font-weight:800}#townS canvas,#townS img{width:28px;height:28px}#townS .won{background:#1d4a3f;border-color:#3f8a6a}.townbar .go{background:linear-gradient(#ffe066,#f0a81c);color:#3a2300;border-color:#fff4c2}#townS .on{border-color:var(--gold);color:var(--gold)}
 .found{margin:auto 0 0;font-size:14px;color:var(--mute);display:flex;flex-wrap:wrap;align-items:center;gap:0 14px}
 @media (min-aspect-ratio:1/1){.app{grid-template:minmax(0,1fr)/minmax(0,1.32fr) minmax(300px,1fr)}.housing{box-shadow:-5px 0 0 #8e5a2b,-12px 0 22px rgba(0,20,40,.35)}}
 @media (max-height:430px){.say{font-size:14px;padding:5px 10px}#seen{width:70px;height:70px}.tb{min-height:44px}.res,.draw{gap:6px}.r{font-size:13px}}
@@ -82,7 +83,7 @@ body.home .bar h1{font-size:clamp(46px,14vmin,84px)}body.home #lvName{font-size:
   <p class="say" id="say" aria-live="polite"><canvas id="sayB" width="120" height="144" aria-hidden="true"></canvas><span><b id="sayN">Spellbook:</b> <span id="sayT">That dragon is about to roast the knight. Draw something that will save him.</span></span></p>
   <div class="menu" id="menu" hidden>
     <button class="big play" id="mPlay">Play</button>
-    <div class="mg"><button class="tb" id="mMap"><b>Level map</b><span id="mMapS"></span></button><button class="tb" id="mPrize"><b>Star prizes</b><span id="mPrizeS"></span></button><button class="tb" id="mRush"><b>Spell Rush</b><span id="mRushS"></span></button><button class="tb" id="mSiege"><b>Villain Siege</b><span id="mSiegeS"></span></button><button class="tb" id="mSeen"><b>Things seen</b><span id="mSeenS"></span></button><button class="tb" id="mLuck"><b>Lucky accidents</b><span id="mLuckS"></span></button><button class="tb" id="mTeach"><b>What it has learned</b><span id="mTeachS"></span></button></div>
+    <div class="mg"><button class="tb" id="mMap"><b>Level map</b><span id="mMapS"></span></button><button class="tb" id="mPrize"><b>Star prizes</b><span id="mPrizeS"></span></button><button class="tb" id="mTown"><b>Your kingdom</b><span id="mTownS"></span></button><button class="tb" id="mSiege"><b>Villain Siege</b><span id="mSiegeS"></span></button><button class="tb" id="mRush"><b>Spell Rush</b><span id="mRushS"></span></button><button class="tb" id="mSeen"><b>Things seen</b><span id="mSeenS"></span></button><button class="tb" id="mLuck"><b>Lucky accidents</b><span id="mLuckS"></span></button><button class="tb" id="mTeach"><b>What it has learned</b><span id="mTeachS"></span></button></div>
     <button class="linkb" id="mAlive"></button><button class="linkb" id="newsB"></button><div class="notes" id="news" hidden></div>
   </div>
   <div class="map" id="map" hidden><header><h2>Level map</h2><b id="total"></b><button class="tb" id="mapX">Back</button></header><div id="areas"></div></div>
@@ -90,6 +91,7 @@ body.home .bar h1{font-size:clamp(46px,14vmin,84px)}body.home #lvName{font-size:
   <div class="map" id="teach" hidden><header><h2 id="teachT">What was it?</h2><button class="tb" id="teachX">Back</button></header><p class="tip" id="teachP"></p><input class="findq" id="findq" type="search" placeholder="Search" aria-label="Search the list" autocomplete="off" hidden><div class="pickg" id="pickg"></div></div>
   <div class="draw" id="draw">
     <div class="strip" id="strip" hidden><div class="slots" id="slots"></div><div class="tb2"><i id="tbar"></i></div><div class="hearts" id="hearts"></div></div>
+    <div class="townbar" id="townbar" hidden><button class="tb" id="townL" aria-label="Previous neighbor">◀</button><div id="townS"></div><button class="tb" id="townR" aria-label="Next neighbor">▶</button></div>
     <div class="pad"><canvas id="pad" aria-label="Draw your spell here"></canvas><span class="modt" id="modt"></span><button class="fix" id="fix1" hidden>That's not what I drew</button></div>
     <div class="tools"><button class="tb" id="undo">Undo</button><button class="tb" id="clear">Clear</button><button class="tb" id="hint">Hint</button><button class="big" id="cast">Cast!</button></div>
   </div>
@@ -119,6 +121,7 @@ body.home .bar h1{font-size:clamp(46px,14vmin,84px)}body.home #lvName{font-size:
 <script src="js/luck.js"></script>
 <script src="js/books.js"></script>
 <script src="js/alive.js"></script>
+<script src="js/town.js"></script>
 <script src="js/pictures.js" async></script>
 <script src="js/net.js" async></script>
 <script src="js/game.js"></script>
