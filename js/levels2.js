@@ -119,7 +119,7 @@ Zero Gravity Tea|robot|cu>bu|Pour it. Then catch it, because it is floating off.
 Signal Lost|computer:b|la>li>st|Climb the tower, power the mast, then make it blink.|We have a signal! It is an advert.
 Red Planet Blues|alien:r|no>fw|He is feeling blue, which is awkward for him. Play the blues, then grow something.|First flower on Mars. He has named it Kevin.
 Warp Speed|rocket:b|fl>ar>cr|Fire it up, aim it, then make it go like something with wheels.|We arrived before we left. My index is ruined.
-Black Hole Sun|blackHole:r|su>sn>su|It swallowed the sun. Give it another. Too hot, cool it. Then one more for luck.|There are three suns now. Bring a hat.
+Black Hole Sun|blackHole:r|su>sn>st|It swallowed the sun. Give it another. Too hot, so cool it down. Then something small and twinkly, for later.|It has had a sun, some ice and a twinkle. It says that was a proper three-course meal.
 Abduction|ufo:t|la>bn>sh|They have beamed up the dog. Go up, call him, and cover the retreat.|The dog did not want to leave. The dog was in charge.
 Space Whale|whale:s|no>st>fi|It crossed a galaxy for this. A song it knows, a light to steer by, a bit of supper.|It sang the whole way home. We will hear it in nine million years.
 Robot Uprising|robot:r|sw>he>li|Fight it off. Then make it feel something. Then restart it with its new feelings.|It is writing poetry. It rhymes everything with 'zero'.
@@ -135,7 +135,7 @@ Hyper Sleep|computer:s|mo>ke>cu|Put the crew to bed. A hundred years later, unlo
 Planet of the Hats|planet:p|cw>um>sm|Planets do not usually have hats. Try a fancy one, then a practical one. See if it smiles.|It is wearing both. It looks like my aunt.
 Captain's Log|kraken:t|tr>fl>sh>st|The captain's log is an actual log. Grow it, burn it, hide from the smoke, set course.|Captain's log: it was wood. End of log.
 Stuck in Orbit|rocket:r|wa>fl>ar|Coolant, then thrust, then steering. Do it in the wrong order and we become a firework.|We are not a firework! I had a will written and everything.
-Laser Tag|ufo:r|sh>sw>sh|Block. Strike. Block again, he always takes a cheap shot at the end.|He took the cheap shot. You blocked the cheap shot. I am in love.
+Laser Tag|ufo:r|sh>sw>um|Block. Strike back. Then hold something up over your head, because he always shoots at the ceiling at the end.|He shot the ceiling. It rained sparks. You were ready. I am in love.
 The Vending Machine|computer:g|ke>sa>ap|It ate our money. Open it up and get the lunch, then the fruit. We are not savages.|It gave change. It has never done that.
 Nebula Nursery|jelly:b|cl>st>mo|This is where stars are born. Make the cloud, make the star, then hush, it is sleeping.|Seven pounds, eleven ounces, four million degrees.
 Tinfoil Hat|brain:t|um>sh>sm|Cover your head. Now cover your chest. Now act natural.|He knows. He has always known. He likes you anyway.
@@ -146,7 +146,7 @@ Moonwalk|golem:i|la>no>st|Climb down, put some music on, then do the walk and le
 Queen of the Hive Ship|bee:p|fw>cw>no|Your Majesty wants tribute, respect and entertainment. I can see where the bees get it.|She has declared you an honorary drone. It is not a compliment.
 Battery Farm|robot:g|li>su>he|Charge it fast, then charge it slow, then charge it with feeling.|It is at 101 percent. It is crying oil.
 Anti-Gravity Boots|cleaner:r|la>ba>sw|Up you go. Further up. Too far. Pop it.|You came down on the villain. We are calling that a plan.
-Time Loop|computer:p|cu>ke>cu|We have done this before. Coffee, unlock, coffee. We have done this before.|We have done this before.
+Time Loop|computer:p|cu>ke>mo|We have done this before. Coffee. Unlock the door. Then wait for night, before it all starts again.|We have done this before.
 Dark Matter|blackHole:s|st>li>su|Small light. Medium light. ALL the light.|It turns out dark matter is just shy.
 Alien Chef|alien:r|fl>pi>ic|Heat the oven, make the main, then dessert. It has eleven stomachs and it is judging you.|Nine out of eleven stomachs. That is a rave.
 Crash Landing|rocket:s|um>bo>hs|Slow us down, float us in, then I suppose we live here now.|It is not much, but the rent is astronomical.
@@ -188,7 +188,7 @@ Flower Power|plant:g|fw>sw>su>wa|Give it a friend. Now separate them, they are f
 Cave Painting|bronto:g|fl>ca>sm|Light up the cave, draw a beast on the wall, then draw how it made you feel.|In ten thousand years someone will call this the first meme.
 The Wheel, the Invention|trike:m|ha>cr>ar|Chip away at it. Now skip ahead a few thousand years. Now steer.|You have invented parking. They will never forgive you.
 Missing Link|yeti|bn>sm>hs|He is shy. Leave something out, let him see your face, then offer him the spare room.|He pays rent in rocks. They are nice rocks.
-Dino Stampede|trike:r|sh>ar>sh>ap|Wall. Turn them. ANOTHER wall. Then treats for everyone who stopped.|Everyone stopped. Even the ones behind the ones who stopped.
+Dino Stampede|trike:r|sh>ar>tr>ap|Block the front row. Point the rest the other way. Put something leafy in the road. Then treats for everyone who stopped.|Everyone stopped. Even the ones behind the ones who stopped.
 Cretaceous Cruise|kraken:b|bo>su>fi>no|Launch it, find some weather, feed the sea monster, and put the band on.|Four stars. 'Nearly eaten, but the buffet was excellent.'
 Pterrible Weather|ptero:b|li>cl>um>st|First the flash. Then the clouds. Then the cover. Then wish we had stayed home.|The P is silent. She is not.
 Snow Day|yeti:b|sn>hs>cu>mo|Make it snow, get indoors, something hot, early night. The perfect day, step by step.|He has asked if you can do tomorrow as well.
@@ -198,7 +198,7 @@ Mother of Raptors|raptors:p|sh>fi>no>he|She has counted her eggs and it is one s
 Lava Surfing|volcano:r|sh>bo>sn|Heat proof. Now something to ride. Now brakes.|Ten out of ten. My cover is smoking.
 Stone Soup|golem|ha>wa>fl>mu|Break up some stone, add water, heat, and if anyone has a mushroom it would really help.|It tastes of rock. They had seconds.
 Bone Orchard|skeletons:b|tr>bn>mo|Plant a tree. Decorate it. Come back at night.|They grew! They GREW! Why did we do this?
-Great White Hunter|cerberus|bn>bn>bn|Three heads. I will let you work this one out.|Fair is fair. They each think they are your favorite.
+Great White Hunter|cerberus|bn>sa>ic|Three heads. I will let you work this one out.|One wanted a bone, one wanted lunch and one wanted dessert. They each think they are your favorite.
 Mammoth Task|mammoth:g|la>ap>no>sw|Climb aboard, dangle something crunchy in front, sing to keep him going, clear the path.|We crossed a continent. He wants to know what the apple was for.
 Chicken Ancestor|trex:t|ar>he>tr>sa|He is going to be a chicken in sixty-five million years. Break it gently. Love, a nice perch, some lunch.|He took it well. He asked about the crossing-the-road thing.
 Tyrant's Tea Party|trex:b|cu>ap>cw>no|Tea first. Something to nibble. Hats on. Music. He has been planning this for weeks.|His pinky was out. It was the only thing that reached.
@@ -215,7 +215,7 @@ Bear With Me|teddy|he>sw>no|His stitches are coming loose. Comfort him, snip the
 Game Show|tv|st>pi>ke>cr|Name the prizes in the order I call them. Something shiny! Something cheesy! Something to open it! AND A NEW...|You WON! It is made of cardboard, but you WON!
 Midnight Snack|fridge|mo>la>sa>ic|Wait until dark. The good stuff is on the top shelf. Main course. Then dessert.|The light goes off when you shut the door. He told me himself.
 Hat Trick|sock:t|cw>ba>ca|A hat. A thing that floats. And whatever comes out of a hat. No, not a rabbit, I am allergic.|Ta-daaa. She did not want to come out of the hat. She lives there now.
-The Mad Tea Party|clock:p|cu>cu>ap>cu|Tea. More tea. A bite of something. MORE TEA. It is always six o'clock.|It is still six o'clock. I love it here. Help.
+The Mad Tea Party|clock:p|cu>no>ap>cw|Tea first. Then a little song. Then a bite of something crunchy. Then crown the guest of honor. It is always six o'clock.|It is still six o'clock. I love it here. Help.
 Upside Down Cake|toaster:p|fl>ap>ha>ic|Preheat it, add fruit, drop it, serve with something cold so nobody notices.|It is right side up. We have failed at failing.
 Duck Duck Boom|duck:r|sh>no>wa>mo|Do not make him angry. Too late. Block, soothe, splash, sleep.|He was angry because someone called him a goose.
 Sock Puppet Theater|sock:p|hs>st>he>sk|Build the set, light it, do the love scene, then the sad ending.|Not a dry eye in the drawer.
@@ -226,20 +226,20 @@ Leftovers|fridge:t|sk>sw>sn|Something in here is alive. Read the label, defend t
 House of Cards|clock:g|hs>he>cw>sh|Build it. Then play it: hearts, kings, and do not let anything blow on it.|It stood for four seconds. A record.
 Cat Nap|cat:p|ca>su>bu>mo|A friend for the cat. A warm patch for the cats. A floaty toy. Everyone is asleep.|There is no room on the bed. There was never going to be.
 The Great Bake Off-Off|toaster:g|ap>fl>cw>ic|Peel the fruit, light the oven, wear the chef's crown, then ruin it with a scoop.|Star baker! The judge is a duck, but it still counts.
-Balloon Animals|teddy:p|ba>ca>ba>fi|He wants a balloon. He wants a balloon shaped like a cat. He wants another balloon. Now a fish one.|They have all floated off together. It was beautiful until the ceiling.
+Balloon Animals|teddy:p|ba>ca>bn>fi|Blow one up. Now twist it into something with whiskers. Now something a dog would bury. Now something with fins.|They have all floated off together. It was beautiful until the ceiling.
 Alphabet Soup|fridge:b|ap>ba>ca>cu|It is alphabet soup and he only knows three letters. A is for. B is for. C is for. Then drink it.|He has asked what D is for. We ran.
 Cloud Cuckoo Land|clock:b|cl>hs>no>ar|Start in the sky. Put a house in it. Something pops out and sings. Which way is down?|There is no down. That was a trick question. I am good at this.
 Bouncy Castle|duck:p|hs>ba>sw|Take a house. Fill it with air. Whatever you do, do not bring anything sharp. I said DO NOT.|Pffffffffffffffft.
-Musical Statues|teddy:b|no>sn>no>sn|Music on! Freeze! Music on! FREEZE!|You moved. I saw you. We will say you did not.
+Musical Statues|teddy:b|no>sn>he>mo|Music on! Freeze! Oh, he moved. Tell him he is loved anyway. Then make it bedtime. That is the stillest he will ever be.|He is asleep. He has not moved in an hour. He wins.
 Remote Control|tv:p|st>no>sk>ca|Channel one is astronomy. Channel two is music. Channel three is horror. Stop on the cat videos.|We have been watching for nine hours.
 Pizza Delivery|broccoli:r|pi>cr>hs>ke|Order up. In the car. Find the house. They have locked the door and I can hear them hiding.|Thirty minutes or it is free. They tipped us in broccoli.
 Snow Globe|sock:i|bu>hs>tr>sn|Start with the glass ball. Put a little house in it. And a little tree. Now shake.|There is a tiny wizard in there drawing a snow globe.
-Fruit Salad|toaster:t|ap>tr>ap>sw|An apple. Where did it come from? Another one, quick. Now chop.|It is two apples. It is barely a salad. He loves it.
+Fruit Salad|toaster:t|ap>tr>mu>sw|Something red and crunchy. Now show him where it grew. Now something spotty from underneath it. Now chop it all up.|It is one apple, a stick and a mushroom. It is barely a salad. He loves it.
 Nightmare Fuel|clock:s|sh>st>sm>mo|It is under the bed. Protect yourself, put a light on, laugh at it. It hates that. Then sleep.|It was only a jumper on a chair. It was always a jumper on a chair.
 Duck Pond Navy|duck:b|bo>cw>ar>fi>sh|Launch the fleet, appoint an admiral, set a course, feed the crew, brace for impact.|We were hit by a leaf. We lost good ducks.
-Sandwich Artist|fridge:g|sa>sa>sa|It wants a sandwich. It wants a better sandwich. You know what comes next. This one is for you, wizard.|THAT is a sandwich. Nobody could ever mistake that for a boat.
+Sandwich Artist|fridge:g|pi>ic>sa|It wants a cheesy slice. No, too flat. It wants something cold in a cone. No, too drippy. You know what comes next. This one is for you, wizard.|THAT is a sandwich. Nobody could ever mistake that for a boat.
 Odd Sock Out|sock:s|sw>sn>fl>he|Cut his label off, he is cold, now he is hot, oh he just wants a cuddle.|Sock drama. Every single day.
-Broccoli Forest|treant|tr>sw>tr>fl|That is a tree. That one is a vegetable. Check with something sharp. THAT is a tree. Now cook the other one.|We cooked the wrong one. The tree is fine about it.
+Broccoli Forest|treant|tr>sw>fw>fl|That is a tree. That one is a vegetable. Check with something sharp. THAT is a tree. Now cook the other one.|It was broccoli all along. The flower is settling in nicely.
 Breaking News|tv:r|li>car>sk>su|Storm hits town. Car stuck. Skeleton interviewed. And now over to the weather, which is lovely.|This has been the news. I was the news.
 Tick Tock Croc|frog:s|ar>sh>fi>mo|It went that way. It came back. Give it something to chew. Now shhhh.|It swallowed the clock. Now it is never late.
 Eat the Rainbow|broccoli:g|ap>su>ca>fi|Red one. Yellow one. Orange one. Blue one. Do not actually eat number three.|Number three has opinions about being called orange.
@@ -250,7 +250,7 @@ Teddy's Revenge|teddy:s|sh>he>sa>mo|He remembers the washing machine. Hide, apol
 Weather Report|frogCloud|su>cl>um>li>sn|Sunny at first. Cloudy by noon. You will want a brolly. Thunder at tea time. And then, for some reason, snow.|And that is the weather. Back to you in the studio.
 Car Wash|cleaner:b|cr>wa>bu>st|Drive in. Splash. Suds. Now make it twinkle.|You left the window open. I was on the back seat.
 Cereal Killer|milkJug|um>cu>sw>sm|The milk is coming. Cover up, catch what you can, fight off the spoon, eat breakfast like nothing happened.|Snap. Crackle. Lawyers.
-Moving Day|sock:g|hs>cr>la>ke>hs|Old house. In the van. Up the stairs. Find the thing for the door. New house!|You left me at the old house. You had to go BACK.
+Moving Day|sock:g|hs>cr>la>ke>he|Old house. In the van. Up the steps. Find the thing for the door. Now, home is where the what is?|The kettle is on and the socks are in pairs. That is a home.
 Monster Under the Bed|yeti:p|st>sa>he>no>mo|Light, so you can see him. Lunch, so he is not hungry. Love. Lullaby. Lights out.|He is more scared of you. Have you seen your drawings?
 The Shopping List|fridge:p|fi>ap>pi>ic>fw|Fish. Fruit. Something flat and cheesy. Something frozen. And something nice for your mother.|You forgot the milk. You always forget the milk.
 What the Duck|duck:s|qu>sh>cw>no>sa|He has asked three riddles. What has a face but no body? What guards but never sleeps? What do kings wear? Now sing and feed him.|QUACK. He says you are the chosen one. I did not choose you.
@@ -263,6 +263,10 @@ The Dream Machine|clock:t|cl>hs>ca>cr>ba|I am going to describe a dream and you 
   TEXT.forEach((block, a) => block.trim().split('\n').forEach((line, i) => { const [t, foe, sp, say, won] = line.split('|'), [f, tint] = foe.split(':'), A = AREAS[a + 1], id = A.from + i;
     LEVELS.push({ id, t, foe: f, v: tint, area: a + 1, i, bio: A.w[(i * 7 + (i / 6 | 0)) % A.w.length], shade: ['', '', 'dusk', '', 'night', ''][(i * 5 + a) % 6], who: A.f[(i * 3 + (i / 4 | 0)) % A.f.length], atk: FOE_ATK[f] || 'rocks', steps: sp.split('>').map(s => s.split('/').map(k => ABBR[BAD[k] || k])), say, won: [TITLES[(i * 11 + a * 5) % TITLES.length], won] }); }));
   LEVELS.push(last); }
+/* ---------------- running order ---------------- the levels were written in one order and are played in another, so that you never cast the same spell in two levels in a row. key: the place it was written in */
+const ORDER = [1, 2, 3, 4, 5, 6, 10, 7, 9, 12, 8, 13, 14, 15, 20, 17, 16, 11, 18, 19, 22, 21, 23, 26, 25, 24, 30, 27, 29, 31, 28, 33, 35, 34, 36, 37, 32, 38, 43, 40, 41, 42, 39, 48, 45, 47, 44, 46, 49, 50, 51, 52, 53, 59, 55, 54, 56, 57, 58, 60, 61, 72, 68, 67, 65, 64, 63, 62, 71, 70, 73, 66, 69, 74, 75, 83, 85, 86, 82, 80, 76, 77, 81, 79, 78, 92, 89, 90, 91, 88, 84, 96, 93, 87, 95, 94, 98, 97, 99, 100, 101, 104, 109, 103, 105, 102, 107, 106, 112, 110, 111, 115, 113, 108, 116, 114, 117, 123, 119, 129, 124, 125, 118, 121, 126, 128, 127, 122, 120, 130, 131, 132, 134, 133, 137, 136, 140, 138, 139, 147, 145, 142, 143, 135, 146, 141, 144, 148, 149, 150, 151, 153, 157, 154, 152, 160, 158, 159, 164, 163, 155, 161, 156, 162, 166, 167, 165, 169, 179, 170, 172, 171, 182, 177, 175, 168, 174, 178, 190, 180, 176, 188, 173, 186, 192, 183, 184, 181, 191, 185, 189, 187, 193, 194, 197, 195, 196, 198, 199, 200, 201, 202, 204, 205, 213, 211, 207, 219, 208, 210, 206, 203, 209, 214, 223, 215, 228, 226, 212, 218, 217, 222, 225, 221, 216, 235, 220, 231, 239, 227, 224, 229, 244, 234, 237, 230, 240, 243, 232, 236, 233, 246, 238, 241, 247, 242, 249, 245, 248, 250, 251, 254, 256, 253, 259, 255, 262, 261, 252, 264, 257, 258, 271, 268, 265, 267, 266, 269, 263, 260, 278, 280, 270, 274, 276, 286, 284, 272, 285, 275, 281, 282, 279, 273, 291, 293, 287, 294, 289, 277, 288, 299, 283, 290, 298, 292, 295, 297, 296, 300];
+LEVELS.forEach(l => { l.key = l.id; });
+if (ORDER.length) { const by = {}; for (const l of LEVELS) by[l.key] = l; LEVELS.splice(0, 300, ...ORDER.map(k => by[k])); LEVELS.forEach((l, i) => { l.id = i + 1; if (l.area) l.i = i % 50; }); LEVELS[300].i = undefined; }
 /* ---------------- every level gets the same fields ---------------- */
 const TINTS = { g: ['#ffc83d', .4], i: ['#a8e0ff', .5], t: ['#7be04a', .38], s: ['#2a1a66', .55], r: ['#e0402e', .4], p: ['#ff7fd0', .4], b: ['#3f7fe0', .4], m: ['#9aa6b8', .6] };
 const WIN = { shield: '', umbrella: '', bubble: '', flame: 'melt', water: 'gone', lightning: 'smash', heart: 'happy', star: 'gone', cloud: 'sleep', key: 'open', ladder: 'open', moon: 'sleep', sun: 'gone', snowflake: 'freeze', fish: 'happy', flower: 'happy', note: 'happy', boat: 'flee', hammer: 'smash', sword: 'smash', skull: 'flee', arrow: 'flee', house: 'happy', car: 'flee' };
