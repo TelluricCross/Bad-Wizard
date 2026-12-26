@@ -11,6 +11,8 @@
 - **More than one right answer:** 250 levels accept anything that would sensibly work, for full marks.
 - **Hints** that start easy and get trickier in later levels.
 - **A voice for every area:** storyteller, soggy sea book, cowboy, robot, caveman and pure nonsense.
+- **Villain Siege:** they march on your wall in real time. Draw what each one is thinking about.
+- **Duel:** two players, one phone, both drawing at once. The better drawing wins the round.
 - **Living drawings:** your own scribble gets up and does the job. It can be switched off on the menu.
 - **Lucky accidents:** 270 wrong spells that win anyway, three for every villain. Two stars the first time, one if you reuse it.
 - **Close enough:** draw a garden hose when you needed water and it will make do, for two stars at most.
@@ -43,6 +45,7 @@ How good is it? On 2,900 drawings by real people that it had never seen, it gets
 | `js/art.js` | Dragon, knight, wizard, spells and lighting |
 | `js/stuff.js` | Everything it can recognize, the jokes, and which things are close enough |
 | `js/answers.js` | Every level's extra right answers, and what the spellbook says about them |
+| `js/duel.js` | The two-player duel |
 | `js/alive.js` | Brings the player's drawing to life |
 | `js/books.js` | Spellbook covers |
 | `js/luck.js` | Lucky accidents |
