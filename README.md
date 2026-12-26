@@ -1,6 +1,6 @@
 # Bad Wizard
 
-**Version beta.10.** A drawing puzzle game. Something is going wrong, and you fix it by drawing the right spell. A small AI built into the game works out what you drew and casts that, whether or not it's what you meant.
+**Version beta.11.** A drawing puzzle game. Something is going wrong, and you fix it by drawing the right spell. A small AI built into the game works out what you drew and casts that, whether or not it's what you meant.
 
 ## What's in it
 
@@ -12,7 +12,7 @@
 - **Hints** that start easy and get trickier in later levels.
 - **A voice for every area:** storyteller, soggy sea book, cowboy, robot, caveman and pure nonsense.
 - **Villain Siege:** they march on your wall in real time. Draw what each one is thinking about.
-- **Your kingdom:** everyone you save moves in, and you draw their homes, trees and pets. Whatever the spellbook thinks it saw is what gets built.
+- **Your cities:** one for every area. They start out wrecked or empty, and the stars you earn there rebuild them. The people you saved and the creatures you beat move in, and some of them ask for favors.
 - **Living drawings:** your own scribble gets up and does the job. It can be switched off on the menu.
 - **Lucky accidents:** 270 wrong spells that win anyway, three for every villain. Two stars the first time, one if you reuse it.
 - **Close enough:** draw a garden hose when you needed water and it will make do, for two stars at most.
@@ -46,7 +46,9 @@ How good is it? On 2,900 drawings by real people that it had never seen, it gets
 | `js/stuff.js` | Everything it can recognize, the jokes, and which things are close enough |
 | `js/answers.js` | Every level's extra right answers, and what the spellbook says about them |
 | `js/alive.js` | Brings the player's drawing to life |
-| `js/town.js` | The kingdom |
+| `js/citykit.js` | Every building, drawn from blocks |
+| `js/cityquests.js` | City names, favors and what people say |
+| `js/city.js` | The city view, the rebuilding and the quests |
 | `js/books.js` | Spellbook covers |
 | `js/luck.js` | Lucky accidents |
 | `js/intros.js` | Level openings, reworded to be fair |
@@ -66,7 +68,7 @@ node make-doodles.js names
 node make-doodles.js 101 3000000 data/a && node make-doodles.js 202 3000000 data/b
 node make-doodles.js 77 58000 data/t test
 python3 train.py 1.6
-python3 export.py beta.11
+python3 export.py beta.12
 ```
 
 ## Releasing an update
